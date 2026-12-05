@@ -1,0 +1,2631 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoSindaco - La Città nelle Tue Mani</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Google Fonts: Fredoka & Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                        },
+                        gigi: '#fbbf24',
+                    },
+                    fontFamily: {
+                        heading: ['Fredoka', 'sans-serif'],
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8fafc;
+            user-select: none;
+        }
+
+        h1, h2, h3, h4, .font-heading {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Thermometer mercury fluid animation */
+        .mercury-bar {
+            transition: height 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.5s ease;
+        }
+
+        /* District SVG interactive hover */
+        .district-path {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .district-path:hover {
+            filter: brightness(1.15) drop-shadow(0 6px 10px rgba(0,0,0,0.18));
+            transform: scale(1.01);
+        }
+        .district-path.active {
+            stroke: #ec4899;
+            stroke-width: 5;
+            filter: brightness(1.2) drop-shadow(0 0 12px rgba(236, 72, 153, 0.5));
+        }
+
+        /* Pulsing animations for streak widgets */
+        @keyframes pulse-fire {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.7)); }
+            50% { transform: scale(1.08); filter: drop-shadow(0 0 18px rgba(239, 68, 68, 0.9)); }
+        }
+        .animate-fire {
+            animation: pulse-fire 1.5s infinite ease-in-out;
+        }
+
+        @keyframes pulse-skull {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 6px rgba(107, 114, 128, 0.5)); }
+            50% { transform: scale(1.06); filter: drop-shadow(0 0 16px rgba(225, 29, 72, 0.95)); }
+        }
+        .animate-skull {
+            animation: pulse-skull 1.2s infinite ease-in-out;
+        }
+
+        /* Angry villagers with torches and pitchforks animations */
+        @keyframes mobMarchLeft {
+            0% { transform: translateX(-140px) translateY(0px); opacity: 0; }
+            25% { opacity: 1; }
+            45% { transform: translateX(-65px) translateY(-7px); }
+            65% { transform: translateX(-30px) translateY(0px); }
+            85% { transform: translateX(-10px) translateY(-6px); }
+            100% { transform: translateX(0px) translateY(0px); opacity: 1; }
+        }
+        @keyframes mobMarchRight {
+            0% { transform: translateX(140px) translateY(0px); opacity: 0; }
+            25% { opacity: 1; }
+            45% { transform: translateX(65px) translateY(-7px); }
+            65% { transform: translateX(30px) translateY(0px); }
+            85% { transform: translateX(10px) translateY(-6px); }
+            100% { transform: translateX(0px) translateY(0px); opacity: 1; }
+        }
+        @keyframes angryHop {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        @keyframes weaponShake {
+            0%, 100% { transform: rotate(-10deg); }
+            50% { transform: rotate(12deg); }
+        }
+        @keyframes flameDance {
+            0%, 100% { transform: scaleY(1) scaleX(1) skewX(-2deg); }
+            50% { transform: scaleY(1.16) scaleX(0.92) skewX(3deg); }
+        }
+        .mob-group-left {
+            animation: mobMarchLeft 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards, angryHop 0.55s 1.1s infinite ease-in-out;
+        }
+        .mob-group-right {
+            animation: mobMarchRight 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards, angryHop 0.55s 1.25s infinite ease-in-out;
+        }
+        .weapon-wave {
+            transform-box: fill-box;
+            transform-origin: bottom center;
+            animation: weaponShake 0.45s infinite ease-in-out;
+        }
+        .weapon-wave-alt {
+            transform-box: fill-box;
+            transform-origin: bottom center;
+            animation: weaponShake 0.45s 0.22s infinite ease-in-out;
+        }
+        .torch-flame {
+            transform-box: fill-box;
+            transform-origin: bottom center;
+            animation: flameDance 0.35s infinite ease-in-out;
+        }
+
+        /* Playful card styling */
+        .playful-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            border: 2px solid #f1f5f9;
+            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.05), 0 8px 10px -6px rgba(15, 23, 42, 0.05);
+        }
+
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 6px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 6px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-100 via-pink-50/30 to-sky-50/40 text-slate-800 flex flex-col min-h-screen">
+
+    <!-- HEADER / NAVIGATION BAR -->
+    <header class="bg-white/90 backdrop-blur-md border-b-2 border-slate-200 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[4.5rem] py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('intro')">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-pink-500 via-purple-500 to-emerald-400 flex items-center justify-center text-white shadow-md text-2xl transform hover:rotate-12 transition-transform">
+                    <i class="fa-solid fa-city"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-black tracking-wide leading-none font-heading bg-gradient-to-r from-pink-600 via-purple-600 to-emerald-600 bg-clip-text text-transparent">Eco<span class="text-emerald-500">Sindaco</span> 🚀</h1>
+                    <p class="text-[11px] text-pink-600 font-extrabold tracking-wider uppercase">Sperimenta, Governa e Trasforma!</p>
+                </div>
+            </div>
+
+            <!-- Page Switcher Tabs -->
+            <div class="flex flex-wrap bg-slate-100 p-1.5 rounded-2xl border border-slate-200 text-xs sm:text-sm font-extrabold shadow-inner gap-1">
+                <button id="nav-intro-btn" onclick="switchTab('intro')" class="px-3 sm:px-4 py-2 rounded-xl transition-all text-pink-900 bg-white shadow-md flex items-center gap-2">
+                    <i class="fa-solid fa-scroll text-pink-500"></i> <span>Manuale Segreto</span>
+                </button>
+                <button id="nav-game-btn" onclick="switchTab('game')" class="px-3 sm:px-4 py-2 rounded-xl transition-all text-slate-600 hover:text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-gamepad text-indigo-500"></i> <span>Cabina di Regia</span>
+                </button>
+                <button id="nav-rival-btn" onclick="switchTab('rival')" class="px-3 sm:px-4 py-2 rounded-xl transition-all text-slate-600 hover:text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-robot text-cyan-600"></i> <span>Città Rivale</span>
+                </button>
+            </div>
+
+            <!-- Header Quick Stats & End Game Button -->
+            <div id="header-stats" class="flex items-center gap-2 sm:gap-2.5">
+                <!-- 2.5 Minutes Countdown Timer -->
+                <div id="timer-badge" class="flex items-center gap-2 bg-rose-50 border-2 border-rose-300 px-3 py-1.5 rounded-2xl shadow-sm transition-all">
+                    <i id="timer-icon" class="fa-solid fa-pause text-amber-500 text-lg"></i>
+                    <span class="hidden xl:inline text-xs text-rose-900 uppercase font-black">Tempo:</span>
+                    <span id="stat-timer-header" class="font-black text-rose-700 font-heading text-base tracking-wider">02:30</span>
+                </div>
+                <div class="hidden sm:flex items-center gap-2 bg-amber-50 border-2 border-amber-200 px-3 py-1.5 rounded-2xl shadow-sm">
+                    <i class="fa-solid fa-coins text-amber-500 text-lg"></i>
+                    <span class="hidden xl:inline text-xs text-amber-900 uppercase font-black">Cassa:</span>
+                    <span id="stat-budget-header" class="font-black text-amber-950 font-heading text-sm sm:text-base">450.000 Gigi</span>
+                </div>
+                <div class="hidden lg:flex items-center gap-2 bg-purple-50 border-2 border-purple-200 px-3 py-1.5 rounded-2xl shadow-sm">
+                    <i class="fa-solid fa-user-tie text-purple-600 text-lg"></i>
+                    <span id="stat-mayor-header" class="text-xs font-black text-purple-950 truncate max-w-[130px]">Sindaco Marco Rossi</span>
+                </div>
+                <!-- End Game Button -> Direct to Final Report -->
+                <button id="btn-end-game-header" onclick="finishGameEarly()" title="Termina subito il mandato e vai al Resoconto Finale"
+                        class="px-3.5 py-2 rounded-2xl bg-gradient-to-r from-rose-600 via-red-600 to-orange-500 hover:from-rose-700 hover:to-orange-600 text-white font-black text-xs sm:text-sm shadow-md hover:shadow-lg border-2 border-rose-200 transition-all transform hover:scale-105 active:scale-95 flex items-center gap-1.5 font-heading cursor-pointer">
+                    <i class="fa-solid fa-flag-checkered"></i>
+                    <span>Fine Partita</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTAINER -->
+    <main class="flex-grow max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6">
+
+        <!-- ================================================================= -->
+        <!-- VIEW 1: ISTRUZIONI / MANUALE SEGRETO -->
+        <!-- ================================================================= -->
+        <section id="view-intro" class="space-y-6">
+            
+            <!-- Mayor Identity Customization Card -->
+            <div class="playful-card rounded-3xl p-6 border-t-8 border-t-purple-500 bg-gradient-to-r from-purple-500/10 via-pink-500/10 to-amber-500/10">
+                <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                    <div class="flex items-center gap-4">
+                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-purple-500 to-pink-500 text-white flex items-center justify-center text-3xl shadow-lg shadow-purple-500/30">
+                            🎭
+                        </div>
+                        <div>
+                            <h2 class="text-2xl font-black font-heading text-slate-900">✨ Plasmati un'Identità Leggendaria!</h2>
+                            <p class="text-sm text-slate-600 font-bold">Personalizza il nome del Primo Cittadino prima di scendere in campo</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3 w-full md:w-auto">
+                        <div class="relative w-full md:w-72">
+                            <i class="fa-solid fa-pen-nib absolute left-3.5 top-1/2 -translate-y-1/2 text-purple-400"></i>
+                            <input type="text" id="intro-mayor-input" value="Sindaco Marco Rossi" placeholder="Es. Sindaco Coraggioso" 
+                                   oninput="updateMayorNameFromInput(this.value)"
+                                   class="w-full pl-10 pr-4 py-3 rounded-2xl border-2 border-purple-300 font-black text-slate-800 bg-white shadow-sm focus:outline-none focus:border-purple-600 focus:ring-4 focus:ring-purple-200 transition-all text-sm">
+                        </div>
+                        <button onclick="generateRandomMayorName()" class="px-4 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 text-amber-950 font-black shadow-md border-2 border-amber-300 transition-all transform hover:scale-105 active:scale-95 flex items-center gap-2 whitespace-nowrap text-sm font-heading">
+                            <i class="fa-solid fa-dice text-base"></i> <span>Dado Magico</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page Title -->
+            <div class="text-center space-y-2 py-2">
+                <h2 class="text-3xl sm:text-4xl font-black font-heading bg-gradient-to-r from-pink-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent">
+                    📜 Il Codice d'Onore del Super Sindaco
+                </h2>
+                <p class="text-slate-600 font-extrabold max-w-2xl mx-auto text-sm sm:text-base">
+                    9 Regole d'Oro per guidare la città verso l'utopia verde ed evitare il referendum della vergogna!
+                </p>
+            </div>
+
+            <!-- 9 Rules Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                
+                <!-- Rule 1 -->
+                <div class="playful-card p-5 rounded-3xl border-l-8 border-l-pink-500 space-y-2">
+                    <div class="flex items-center gap-3">
+                        <span class="w-9 h-9 rounded-xl bg-pink-500 text-white font-black flex items-center justify-center text-base shadow-md">1</span>
+                        <h3 class="font-black text-base font-heading text-slate-800">Equilibrio tra Quartieri 🏘️</h3>
+                    </div>
+                    <p class="text-xs text-slate-600 font-extrabold leading-relaxed">
+                        Governa tutti i 5 quartieri con giustizia! Se fai troppe azioni sullo stesso quartiere trascurando gli altri, la tua popolarità crolla!
+                    </p>
+                </div>
+
+                <!-- Rule 2 -->
+                <div class="playful-card p-5 rounded-3xl border-l-8 border-l-purple-500 space-y-2">
+                    <div class="flex items-center gap-3">
+                        <span class="w-9 h-9 rounded-xl bg-purple-500 text-white font-black flex items-center justify-center text-base shadow-md">2</span>
+                        <h3 class="font-black text-base font-heading text-slate-800">Scelte da Vertigine 📊</h3>
+                    </div>
+                    <p class="text-xs text-slate-600 font-extrabold leading-relaxed">
+                        Ogni opera ha il suo risvolto della medaglia: osserva l'impatto su bilancio e termometri prima di agire!
+                    </p>
+                </div>
+
+                <!-- Rule 3 -->
+                <div class="playful-card p-5 rounded-3xl border-l-8 border-l-indigo-500 space-y-2">
+                    <div class="flex items-center gap-3">
+                        <span class="w-9 h-9 rounded-xl bg-indigo-500 text-white font-black flex items-center justify-center text-base shadow-md">3</span>
+                        <h3 class="font-black text-base font-heading text-slate-800">Referendum Flash ⏱️</h3>
+                    </div>
+                    <p class="text-xs text-slate-600 font-extrabold leading-relaxed">
+                        Serve almeno il <span class="text-indigo-600 font-black">51% di favorevoli</span> per approvare l'opera. Il timer scorre solo in Cabina di Regia e si mette in pausa se torni sul Manuale!
+                    </p>
+                </div>
+
+                <!-- Rule 4 -->
+                <div class="playful-card p-5 rounded-3xl border-l-8 border-l-rose-500 space-y-2">
+                    <div class="flex items-center gap-3">
+                        <span class="w-9 h-9 rounded-xl bg-rose-500 text-white font-black flex items-center justify-center text-base shadow-md">4</span>
+                        <h3 class="font-black text-base font-heading text-slate-800">Fischi in Piazza! 📢</h3>
+                    </div>
+                    <p class="text-xs text-slate-600 font-extrabold leading-relaxed">
+                        Se i cittadini sfavorevoli superano i favorevoli (&lt; 51%), la tua reputazione subisce una pesante bastonata dall'opinione pubblica.
+                    </p>
+                </div>
+
+                <!-- Rule 5 -->
+                <div class="playful-card p-5 rounded-3xl border-l-8 border-l-amber-500 space-y-2">
+                    <div class="flex items-center gap-3">
+                        <span class="w-9 h-9 rounded-xl bg-amber-500 text-white font-black flex items-center justify-center text-base shadow-md">5</span>
+                        <h3 class="font-black text-base font-heading text-slate-800">Sfratto Immediato! 🚪</h3>
+                    </div>
+                    <p class="text-xs text-slate-600 font-extrabold leading-relaxed">
+                        Se la reputazione sprofonda sotto il <span class="text-amber-600 font-black">15%</span>, scatta la sfiducia! Potrai ricominciare da capo sotto un'altra brillante identità.
+                    </p>
+                </div>
+
+                <!-- Rule 6 -->
+                <div class="playful-card p-5 rounded-3xl border-l-8 border-l-emerald-500 space-y-2">
+                    <div class="flex items-center gap-3">
+                        <span class="w-9 h-9 rounded-xl bg-emerald-500 text-white font-black flex items-center justify-center text-base shadow-md">6</span>
+                        <h3 class="font-black text-base font-heading text-slate-800">Obiettivo Leggendario 👑</h3>
+                    </div>
+                    <p class="text-xs text-slate-600 font-extrabold leading-relaxed">
+                        Mantieni alta la tua popolarità, abbassa la febbre dei quartieri e trasforma la metropoli in un capolavoro di armonia e vivibilità!
+                    </p>
+                </div>
+
+                <!-- Rule 7 -->
+                <div class="playful-card p-5 rounded-3xl border-l-8 border-l-yellow-500 space-y-2">
+                    <div class="flex items-center gap-3">
+                        <span class="w-9 h-9 rounded-xl bg-yellow-500 text-amber-950 font-black flex items-center justify-center text-base shadow-md">7</span>
+                        <h3 class="font-black text-base font-heading text-slate-800">I Mitici GIGI 💰</h3>
+                    </div>
+                    <p class="text-xs text-slate-600 font-extrabold leading-relaxed">
+                        Parti con <span class="text-amber-600 font-black">450.000 Gigi</span> e <span class="text-rose-600 font-black">2 minuti e mezzo</span>. Se finisci i Gigi o non ne hai abbastanza per alcuna opera (min. 25.000), il mandato termina subito!
+                    </p>
+                </div>
+
+                <!-- Rule 8 -->
+                <div class="playful-card p-5 rounded-3xl border-l-8 border-l-orange-500 space-y-2">
+                    <div class="flex items-center gap-3">
+                        <span class="w-9 h-9 rounded-xl bg-orange-500 text-white font-black flex items-center justify-center text-base shadow-md">8</span>
+                        <h3 class="font-black text-base font-heading text-slate-800">Super Combo Verde 🔥</h3>
+                    </div>
+                    <p class="text-xs text-slate-600 font-extrabold leading-relaxed">
+                        Si guadagna <span class="text-emerald-600 font-black">SOLO</span> realizzando <span class="text-orange-600 font-black">4 azioni positive di fila</span> per far esplodere la Fiamma del Clima ed incassare <span class="text-emerald-600 font-black">+250.000 Gigi</span>!
+                    </p>
+                </div>
+
+                <!-- Rule 9 -->
+                <div class="playful-card p-5 rounded-3xl border-l-8 border-l-stone-600 space-y-2">
+                    <div class="flex items-center gap-3">
+                        <span class="w-9 h-9 rounded-xl bg-stone-700 text-white font-black flex items-center justify-center text-base shadow-md">9</span>
+                        <h3 class="font-black text-base font-heading text-slate-800">Maledizione dello Smog 💀</h3>
+                    </div>
+                    <p class="text-xs text-slate-600 font-extrabold leading-relaxed">
+                        Attento alle scelte inquinanti! Accumulare <span class="text-rose-600 font-black">-5 azioni negative consecutive</span> farà scattare la sconfitta immediata ed irrevocabile.
+                    </p>
+                </div>
+
+            </div>
+
+            <!-- Start Playing Call-to-action Button -->
+            <div class="text-center pt-4">
+                <button id="start-mandate-btn" onclick="startMandate()" class="px-8 py-4 rounded-3xl bg-gradient-to-r from-pink-500 via-purple-500 to-emerald-500 hover:from-pink-600 hover:to-emerald-600 text-white font-black text-lg shadow-xl shadow-purple-500/30 transform hover:scale-105 active:scale-95 transition-all border-4 border-white flex items-center gap-3 mx-auto font-heading">
+                    <span>🚀 INIZIA IL MANDATO E GOVERNA!</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- VIEW 2: IL GIOCO PRINCIPALE -->
+        <!-- ================================================================= -->
+        <section id="view-game" class="hidden space-y-6">
+
+            <!-- TOP MAYOR DASHBOARD STATUS BAR -->
+            <div class="playful-card rounded-3xl p-5 border-t-8 border-t-purple-500 flex flex-col md:flex-row items-center justify-between gap-6">
+                
+                <!-- Mayor Identity Info -->
+                <div class="flex items-center gap-4 w-full md:w-auto">
+                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-purple-600 via-pink-500 to-amber-400 text-white flex items-center justify-center text-3xl shadow-lg border-2 border-white">
+                        🏛️
+                    </div>
+                    <div>
+                        <span class="text-[10px] uppercase font-black tracking-widest text-purple-600">Primo Cittadino in Carica</span>
+                        <h2 id="mayor-name-display" class="text-xl font-black font-heading text-slate-900">Sindaco Marco Rossi</h2>
+                        <p id="mayor-status-tag" class="text-xs font-bold text-emerald-600">✨ Mandato Virtuoso & In salute</p>
+                    </div>
+                </div>
+
+                <!-- Stats Grid (Reputation, Global Temp, Budget) -->
+                <div class="grid grid-cols-3 gap-3 w-full md:w-auto">
+                    
+                    <!-- Reputation Stat -->
+                    <div class="bg-gradient-to-b from-pink-50 to-rose-50 p-3 rounded-2xl border-2 border-pink-200 text-center min-w-[105px]">
+                        <span class="text-[10px] font-black text-pink-600 uppercase block tracking-wider">Popolarità</span>
+                        <div class="flex items-center justify-center gap-1">
+                            <i class="fa-solid fa-heart text-pink-500 text-xs"></i>
+                            <span id="stat-reputation" class="text-lg font-black text-slate-900 font-heading">85%</span>
+                        </div>
+                    </div>
+
+                    <!-- Global Temp Stat -->
+                    <div class="bg-gradient-to-b from-sky-50 to-indigo-50 p-3 rounded-2xl border-2 border-sky-200 text-center min-w-[105px]">
+                        <span class="text-[10px] font-black text-sky-600 uppercase block tracking-wider">Clima Medio</span>
+                        <div class="flex items-center justify-center gap-1">
+                            <i class="fa-solid fa-temperature-half text-sky-500 text-xs"></i>
+                            <span id="stat-global-temp" class="text-lg font-black text-slate-900 font-heading">38.2°C</span>
+                        </div>
+                    </div>
+
+                    <!-- Budget Stat -->
+                    <div class="bg-gradient-to-b from-amber-50 to-yellow-50 p-3 rounded-2xl border-2 border-amber-200 text-center min-w-[115px]">
+                        <span class="text-[10px] font-black text-amber-700 uppercase block tracking-wider">Cassa Gigi</span>
+                        <div class="flex items-center justify-center gap-1">
+                            <i class="fa-solid fa-coins text-amber-500 text-xs"></i>
+                            <span id="stat-budget" class="text-base sm:text-lg font-black text-slate-900 font-heading">450.000</span>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- MAIN GAME LAYOUT: MAP & CONTROLS -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+                <!-- LEFT COLUMN: CITY MAP WITH DISTRICT THERMOMETER (7 cols) -->
+                <div class="lg:col-span-7 playful-card rounded-3xl p-5 space-y-4 border-t-8 border-t-pink-500 flex flex-col justify-between">
+                    
+                    <!-- Map Header: Selected District & Dedicated Thermometer Widget -->
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-gradient-to-r from-pink-50 via-purple-50 to-sky-50 p-4 rounded-2xl border-2 border-pink-200">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-2xl">🗺️</span>
+                                <h3 class="text-xl font-black font-heading bg-gradient-to-r from-pink-600 to-purple-600 bg-clip-text text-transparent">Mappa dei 5 Quartieri</h3>
+                            </div>
+                            <p class="text-xs text-slate-600 font-bold">Distribuisci le azioni su tutti i quartieri per non perdere popolarità!</p>
+                        </div>
+
+                        <!-- Top Right: Dedicated District Thermometer Widget -->
+                        <div class="flex items-center gap-3">
+                            <div class="bg-gradient-to-b from-rose-50 to-amber-50 border-2 border-rose-300 p-2.5 rounded-2xl shadow-sm flex items-center gap-2.5">
+                                <div class="w-4 h-16 bg-slate-200 rounded-full relative overflow-hidden border border-slate-400 flex flex-col justify-end">
+                                    <div id="district-mercury-bar" class="mercury-bar w-full bg-rose-500 rounded-b-full" style="height: 80%;"></div>
+                                </div>
+                                <div class="text-left">
+                                    <span class="text-[10px] font-black text-slate-500 uppercase tracking-wide block">Temp. Quartiere</span>
+                                    <span id="district-temp-header" class="text-lg font-black text-rose-600 font-heading">38.5°C</span>
+                                    <span id="district-temp-range" class="text-[9px] block text-slate-400 font-semibold">(Min 33.5° - Max 40°)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MAP VECTOR CONTAINER -->
+                    <div class="relative w-full aspect-[4/3] bg-gradient-to-b from-sky-100 to-blue-200 rounded-2xl border-2 border-sky-300 overflow-hidden shadow-inner flex items-center justify-center">
+
+                        <!-- MAP SVG (5 SEPARATE DISTRICTS) -->
+                        <svg viewBox="0 0 800 600" class="w-full h-full object-cover">
+                            <!-- Background River -->
+                            <path d="M 0 150 Q 250 100 400 300 T 800 450 L 800 520 Q 400 370 0 220 Z" fill="#60a5fa" opacity="0.6" />
+                            
+                            <!-- District 1: Centro Storico -->
+                            <g onclick="selectDistrict(1)" class="group cursor-pointer">
+                                <path id="dist-path-1" class="district-path stroke-white stroke-2 active" fill="#fde047" d="M 280 200 L 450 180 L 500 320 L 320 380 L 250 280 Z" />
+                                <text x="360" y="255" font-family="Fredoka" font-size="19" font-weight="bold" fill="#854d0e" text-anchor="middle" pointer-events="none">1. Centro Storico</text>
+                                <text id="svg-temp-1" x="360" y="280" font-family="Plus Jakarta Sans" font-size="14" font-weight="800" fill="#713f12" text-anchor="middle" pointer-events="none">🌡️ 38.5°C</text>
+                                <text id="svg-count-1" x="360" y="300" font-family="Plus Jakarta Sans" font-size="12" font-weight="800" fill="#854d0e" text-anchor="middle" pointer-events="none">Opere: 0</text>
+                            </g>
+
+                            <!-- District 2: Quartiere Verde -->
+                            <g onclick="selectDistrict(2)" class="group cursor-pointer">
+                                <path id="dist-path-2" class="district-path stroke-white stroke-2" fill="#86efac" d="M 50 50 L 350 40 L 280 200 L 250 280 L 50 220 Z" />
+                                <text x="180" y="115" font-family="Fredoka" font-size="19" font-weight="bold" fill="#14532d" text-anchor="middle" pointer-events="none">2. Quartiere Verde</text>
+                                <text id="svg-temp-2" x="180" y="140" font-family="Plus Jakarta Sans" font-size="14" font-weight="800" fill="#14532d" text-anchor="middle" pointer-events="none">🌡️ 37.2°C</text>
+                                <text id="svg-count-2" x="180" y="160" font-family="Plus Jakarta Sans" font-size="12" font-weight="800" fill="#14532d" text-anchor="middle" pointer-events="none">Opere: 0</text>
+                            </g>
+
+                            <!-- District 3: Zona Industriale -->
+                            <g onclick="selectDistrict(3)" class="group cursor-pointer">
+                                <path id="dist-path-3" class="district-path stroke-white stroke-2" fill="#cbd5e1" d="M 450 180 L 750 80 L 760 300 L 500 320 Z" />
+                                <text x="610" y="185" font-family="Fredoka" font-size="19" font-weight="bold" fill="#334155" text-anchor="middle" pointer-events="none">3. Zona Industriale</text>
+                                <text id="svg-temp-3" x="610" y="210" font-family="Plus Jakarta Sans" font-size="14" font-weight="800" fill="#1e293b" text-anchor="middle" pointer-events="none">🌡️ 39.8°C</text>
+                                <text id="svg-count-3" x="610" y="230" font-family="Plus Jakarta Sans" font-size="12" font-weight="800" fill="#334155" text-anchor="middle" pointer-events="none">Opere: 0</text>
+                            </g>
+
+                            <!-- District 4: Quartiere Residenziale -->
+                            <g onclick="selectDistrict(4)" class="group cursor-pointer">
+                                <path id="dist-path-4" class="district-path stroke-white stroke-2" fill="#fdba74" d="M 50 220 L 250 280 L 320 380 L 280 550 L 40 520 Z" />
+                                <text x="170" y="385" font-family="Fredoka" font-size="19" font-weight="bold" fill="#7c2d12" text-anchor="middle" pointer-events="none">4. Residenziale</text>
+                                <text id="svg-temp-4" x="170" y="410" font-family="Plus Jakarta Sans" font-size="14" font-weight="800" fill="#7c2d12" text-anchor="middle" pointer-events="none">🌡️ 38.0°C</text>
+                                <text id="svg-count-4" x="170" y="430" font-family="Plus Jakarta Sans" font-size="12" font-weight="800" fill="#7c2d12" text-anchor="middle" pointer-events="none">Opere: 0</text>
+                            </g>
+
+                            <!-- District 5: Lungofiume & Costa -->
+                            <g onclick="selectDistrict(5)" class="group cursor-pointer">
+                                <path id="dist-path-5" class="district-path stroke-white stroke-2" fill="#67e8f9" d="M 320 380 L 500 320 L 760 300 L 740 540 L 280 550 Z" />
+                                <text x="520" y="425" font-family="Fredoka" font-size="19" font-weight="bold" fill="#164e63" text-anchor="middle" pointer-events="none">5. Lungofiume & Costa</text>
+                                <text id="svg-temp-5" x="520" y="450" font-family="Plus Jakarta Sans" font-size="14" font-weight="800" fill="#164e63" text-anchor="middle" pointer-events="none">🌡️ 37.5°C</text>
+                                <text id="svg-count-5" x="520" y="470" font-family="Plus Jakarta Sans" font-size="12" font-weight="800" fill="#164e63" text-anchor="middle" pointer-events="none">Opere: 0</text>
+                            </g>
+                        </svg>
+
+                        <!-- Floating Action Launch Button -->
+                        <div class="absolute bottom-4 right-4 z-20">
+                            <button onclick="openActionsModal()" class="bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-600 hover:to-cyan-600 text-white font-black px-6 py-3.5 rounded-2xl shadow-xl hover:shadow-2xl transition-all transform hover:-translate-y-1 flex items-center gap-3 text-base border-2 border-white font-heading">
+                                <i class="fa-solid fa-wand-magic-sparkles text-yellow-300 text-xl"></i>
+                                <span>AZIONI QUARTIERE</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Selected District Interventions Footer -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-black text-slate-500 uppercase">Quartiere Attivo:</span>
+                            <span id="selected-district-name-badge" class="font-extrabold text-xs px-3 py-1 rounded-xl bg-pink-100 text-pink-700 border border-pink-200">1. Centro Storico</span>
+                            <span id="selected-district-actions-count" class="font-black text-xs px-3 py-1 rounded-xl bg-indigo-100 text-indigo-800 border border-indigo-200">Azioni fatte: 0</span>
+                        </div>
+                        <div id="district-interventions-list" class="flex flex-wrap gap-1.5 text-xs">
+                            <span class="text-slate-400 italic">Nessun intervento ancora eseguito.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT COLUMN: TACHIMETRO & IMPACT CHART (5 cols) -->
+                <div class="lg:col-span-5 space-y-6 flex flex-col justify-between">
+                    
+                    <!-- CITIZEN APPROVAL GAUGE (TACHIMETRO) -->
+                    <div class="playful-card rounded-3xl p-5 space-y-4 border-t-8 border-t-pink-500">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <div class="flex items-center gap-2">
+                                <span class="text-2xl">📣</span>
+                                <h3 class="text-lg font-black font-heading text-slate-800">Tachimetro dell'Approvazione</h3>
+                            </div>
+                            <span id="tacho-status-badge" class="text-xs font-black px-3 py-1 rounded-xl bg-slate-100 text-slate-600">In attesa</span>
+                        </div>
+
+                        <!-- Gauge Semi-Circle Display -->
+                        <div class="flex flex-col items-center justify-center pt-2">
+                            <div class="relative w-56 h-28 overflow-hidden flex items-end justify-center">
+                                <!-- Background Arc -->
+                                <div class="w-56 h-56 rounded-full border-[18px] border-slate-100 border-b-transparent border-l-transparent transform rotate-[45deg] absolute top-0"></div>
+                                <!-- Colored Gauge Segments Overlay -->
+                                <svg class="w-56 h-28 absolute top-0" viewBox="0 0 200 100">
+                                    <path d="M 20 100 A 80 80 0 0 1 100 20" fill="none" stroke="#f43f5e" stroke-width="18" opacity="0.3"/>
+                                    <path d="M 100 20 A 80 80 0 0 1 152 43" fill="none" stroke="#3b82f6" stroke-width="18" opacity="0.3"/>
+                                    <path d="M 152 43 A 80 80 0 0 1 180 100" fill="none" stroke="#10b981" stroke-width="18" opacity="0.3"/>
+                                </svg>
+                                <!-- Needle -->
+                                <div id="gauge-needle" class="w-1.5 h-24 bg-slate-800 absolute bottom-0 origin-bottom transform -rotate-90 transition-all duration-700 rounded-full shadow-lg"></div>
+                                <div class="w-5 h-5 bg-pink-500 rounded-full absolute bottom-[-2px] border-2 border-white shadow"></div>
+                            </div>
+                            <div class="text-center mt-3">
+                                <div id="gauge-percentage-text" class="text-3xl font-black text-slate-800 font-heading">-- %</div>
+                                <div class="text-xs font-extrabold text-slate-500 flex items-center justify-center gap-4 mt-1">
+                                    <span class="text-emerald-600" id="fav-count-text"><i class="fa-solid fa-thumbs-up"></i> Favorevoli: --%</span>
+                                    <span class="text-rose-500" id="sfav-count-text"><i class="fa-solid fa-thumbs-down"></i> Sfavorevoli: --%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PRO / CONTRO HORIZONTAL IMPACT BAR CHART -->
+                    <div class="playful-card rounded-3xl p-5 space-y-3 flex-grow flex flex-col justify-between border-t-8 border-t-indigo-500">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                            <h3 class="font-black text-base font-heading text-slate-800 flex items-center gap-2">
+                                <i class="fa-solid fa-chart-column text-indigo-500"></i> Bilancio di Vivibilità Urbana
+                            </h3>
+                            <span class="text-xs font-extrabold text-slate-400">Indicatori 0-100%</span>
+                        </div>
+                        <div class="relative w-full h-52">
+                            <canvas id="impactChart"></canvas>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- BOTTOM CENTER STREAK COUNTERS (FIRE & SKULL) -->
+            <div class="bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 p-6 rounded-3xl text-white shadow-2xl border-4 border-white flex flex-col sm:flex-row items-center justify-around gap-6">
+                
+                <!-- POSITIVE STREAK: FIRE 🔥 -->
+                <div class="flex items-center gap-4 bg-white/10 backdrop-blur-md px-6 py-4 rounded-2xl border border-white/20 w-full sm:w-auto justify-center">
+                    <div class="relative">
+                        <div id="fire-icon-box" class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-amber-500 via-orange-500 to-red-500 flex items-center justify-center text-4xl text-yellow-200 shadow-xl border-2 border-yellow-300">
+                            <i class="fa-solid fa-fire"></i>
+                        </div>
+                        <span id="fire-count" class="absolute -top-2 -right-2 bg-yellow-400 text-amber-950 font-black text-sm w-7 h-7 rounded-full flex items-center justify-center border-2 border-white shadow-lg">0</span>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <h4 class="font-black text-base font-heading">Combo Ecologica Esplosiva!</h4>
+                            <span class="bg-yellow-400/30 text-yellow-200 text-[10px] font-extrabold px-2 py-0.5 rounded-md">UNICO GUADAGNO</span>
+                        </div>
+                        <p class="text-xs text-pink-100 font-bold">Guadagni Gigi <span class="underline">solo</span> con 4 vittorie verdi di fila (<span class="text-yellow-300 font-black">+250.000 Gigi</span>)!</p>
+                        <div class="w-36 bg-white/20 h-2 rounded-full mt-2 overflow-hidden">
+                            <div id="fire-progress" class="bg-amber-300 h-full transition-all" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STREAK DIVIDER -->
+                <div class="hidden sm:block w-0.5 h-12 bg-white/20"></div>
+
+                <!-- NEGATIVE STREAK: SKULL 💀 -->
+                <div class="flex items-center gap-4 bg-white/10 backdrop-blur-md px-6 py-4 rounded-2xl border border-white/20 w-full sm:w-auto justify-center">
+                    <div class="relative">
+                        <div id="skull-icon-box" class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-purple-800 via-rose-900 to-slate-900 flex items-center justify-center text-4xl text-rose-300 shadow-xl border-2 border-rose-400">
+                            <i class="fa-solid fa-skull"></i>
+                        </div>
+                        <span id="skull-count" class="absolute -top-2 -right-2 bg-rose-600 text-white font-black text-sm w-7 h-7 rounded-full flex items-center justify-center border-2 border-white shadow-lg">0</span>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <h4 class="font-black text-base font-heading">Maledizione dello Smog</h4>
+                            <span class="bg-rose-500/30 text-rose-200 text-[10px] font-extrabold px-2 py-0.5 rounded-md">ALLERTA ROSSA</span>
+                        </div>
+                        <p class="text-xs text-rose-100 font-bold">A <span class="text-rose-300 font-black">-5 flop ambientali</span> vieni cacciato dal Municipio!</p>
+                        <div class="w-36 bg-white/20 h-2 rounded-full mt-2 overflow-hidden">
+                            <div id="skull-progress" class="bg-rose-500 h-full transition-all" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- VIEW 3: CITTÀ RIVALE (SINDACO VIRTUALE AI) -->
+        <!-- ================================================================= -->
+        <section id="view-rival" class="hidden space-y-6">
+
+            <!-- TOP VIRTUAL MAYOR DASHBOARD STATUS BAR -->
+            <div class="playful-card rounded-3xl p-5 border-t-8 border-t-cyan-500 flex flex-col md:flex-row items-center justify-between gap-6">
+                
+                <!-- Virtual Mayor Identity Info -->
+                <div class="flex items-center gap-4 w-full md:w-auto">
+                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-cyan-600 via-blue-500 to-indigo-500 text-white flex items-center justify-center text-3xl shadow-lg border-2 border-white">
+                        🤖
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] uppercase font-black tracking-widest text-cyan-700">Sindaco Virtuale Avversario</span>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-cyan-100 text-cyan-800 animate-pulse">
+                                <span class="w-1.5 h-1.5 rounded-full bg-cyan-600"></span> AI AUTONOMA
+                            </span>
+                        </div>
+                        <h2 id="rival-mayor-name-display" class="text-xl font-black font-heading text-slate-900">Sindaco Giovanni</h2>
+                        <p id="rival-last-move-tag" class="text-xs font-bold text-indigo-600">⚡ In attesa della prossima mossa automatica...</p>
+                    </div>
+                </div>
+
+                <!-- Rival Stats Grid -->
+                <div class="flex flex-wrap items-center gap-3 w-full md:w-auto justify-end">
+                    
+                    <!-- Reputation Stat -->
+                    <div class="bg-gradient-to-b from-pink-50 to-rose-50 p-3 rounded-2xl border-2 border-pink-200 text-center min-w-[95px]">
+                        <span class="text-[10px] font-black text-pink-600 uppercase block tracking-wider">Popolarità</span>
+                        <div class="flex items-center justify-center gap-1">
+                            <i class="fa-solid fa-heart text-pink-500 text-xs"></i>
+                            <span id="rival-stat-reputation" class="text-lg font-black text-slate-900 font-heading">85%</span>
+                        </div>
+                    </div>
+
+                    <!-- Global Temp Stat -->
+                    <div class="bg-gradient-to-b from-sky-50 to-indigo-50 p-3 rounded-2xl border-2 border-sky-200 text-center min-w-[95px]">
+                        <span class="text-[10px] font-black text-sky-600 uppercase block tracking-wider">Clima Medio</span>
+                        <div class="flex items-center justify-center gap-1">
+                            <i class="fa-solid fa-temperature-half text-sky-500 text-xs"></i>
+                            <span id="rival-stat-global-temp" class="text-lg font-black text-slate-900 font-heading">38.2°C</span>
+                        </div>
+                    </div>
+
+                    <!-- Budget Stat -->
+                    <div class="bg-gradient-to-b from-amber-50 to-yellow-50 p-3 rounded-2xl border-2 border-amber-200 text-center min-w-[105px]">
+                        <span class="text-[10px] font-black text-amber-700 uppercase block tracking-wider">Cassa Gigi</span>
+                        <div class="flex items-center justify-center gap-1">
+                            <i class="fa-solid fa-coins text-amber-500 text-xs"></i>
+                            <span id="rival-stat-budget" class="text-base sm:text-lg font-black text-slate-900 font-heading">450.000</span>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- MAIN RIVAL GAME LAYOUT: MAP & CONTROLS -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+                <!-- LEFT COLUMN: RIVAL CITY MAP WITH DISTRICT THERMOMETER (7 cols) -->
+                <div class="lg:col-span-7 playful-card rounded-3xl p-5 space-y-4 border-t-8 border-t-cyan-500 flex flex-col justify-between">
+                    
+                    <!-- Map Header: Selected District & Dedicated Thermometer Widget -->
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-gradient-to-r from-cyan-50 via-sky-50 to-indigo-50 p-4 rounded-2xl border-2 border-cyan-200">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-2xl">🏙️</span>
+                                <h3 class="text-xl font-black font-heading bg-gradient-to-r from-cyan-700 to-indigo-700 bg-clip-text text-transparent">Mappa Città Rivale (AI)</h3>
+                            </div>
+                            <p class="text-xs text-slate-600 font-bold">Clicca sui quartieri rivali per controllare temperatura e opere AI!</p>
+                        </div>
+
+                        <!-- Top Right: Dedicated Rival District Thermometer Widget -->
+                        <div class="flex items-center gap-3">
+                            <div class="bg-gradient-to-b from-rose-50 to-amber-50 border-2 border-rose-300 p-2.5 rounded-2xl shadow-sm flex items-center gap-2.5">
+                                <div class="w-4 h-16 bg-slate-200 rounded-full relative overflow-hidden border border-slate-400 flex flex-col justify-end">
+                                    <div id="rival-district-mercury-bar" class="mercury-bar w-full bg-rose-500 rounded-b-full" style="height: 80%;"></div>
+                                </div>
+                                <div class="text-left">
+                                    <span class="text-[10px] font-black text-slate-500 uppercase tracking-wide block">Temp. Quartiere</span>
+                                    <span id="rival-district-temp-header" class="text-lg font-black text-rose-600 font-heading">38.5°C</span>
+                                    <span id="rival-district-temp-range" class="text-[9px] block text-slate-400 font-semibold">(Min 33.5° - Max 40°)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- RIVAL MAP VECTOR CONTAINER -->
+                    <div class="relative w-full aspect-[4/3] bg-gradient-to-b from-indigo-100 to-cyan-200 rounded-2xl border-2 border-cyan-300 overflow-hidden shadow-inner flex items-center justify-center">
+
+                        <!-- RIVAL MAP SVG (5 SEPARATE DISTRICTS) -->
+                        <svg viewBox="0 0 800 600" class="w-full h-full object-cover">
+                            <!-- Background River -->
+                            <path d="M 0 150 Q 250 100 400 300 T 800 450 L 800 520 Q 400 370 0 220 Z" fill="#38bdf8" opacity="0.6" />
+                            
+                            <!-- Rival District 1: Centro Storico -->
+                            <g onclick="selectRivalDistrict(1)" class="group cursor-pointer">
+                                <path id="rival-dist-path-1" class="district-path stroke-white stroke-2 active" fill="#fde047" d="M 280 200 L 450 180 L 500 320 L 320 380 L 250 280 Z" />
+                                <text x="360" y="260" font-family="Fredoka" font-size="19" font-weight="bold" fill="#854d0e" text-anchor="middle" pointer-events="none">1. Centro Storico</text>
+                                <text id="rival-svg-temp-1" x="360" y="285" font-family="Plus Jakarta Sans" font-size="14" font-weight="800" fill="#713f12" text-anchor="middle" pointer-events="none">🌡️ 38.5°C</text>
+                            </g>
+
+                            <!-- Rival District 2: Quartiere Verde -->
+                            <g onclick="selectRivalDistrict(2)" class="group cursor-pointer">
+                                <path id="rival-dist-path-2" class="district-path stroke-white stroke-2" fill="#86efac" d="M 50 50 L 350 40 L 280 200 L 250 280 L 50 220 Z" />
+                                <text x="180" y="120" font-family="Fredoka" font-size="19" font-weight="bold" fill="#14532d" text-anchor="middle" pointer-events="none">2. Quartiere Verde</text>
+                                <text id="rival-svg-temp-2" x="180" y="145" font-family="Plus Jakarta Sans" font-size="14" font-weight="800" fill="#14532d" text-anchor="middle" pointer-events="none">🌡️ 37.2°C</text>
+                            </g>
+
+                            <!-- Rival District 3: Zona Industriale -->
+                            <g onclick="selectRivalDistrict(3)" class="group cursor-pointer">
+                                <path id="rival-dist-path-3" class="district-path stroke-white stroke-2" fill="#cbd5e1" d="M 450 180 L 750 80 L 760 300 L 500 320 Z" />
+                                <text x="610" y="190" font-family="Fredoka" font-size="19" font-weight="bold" fill="#334155" text-anchor="middle" pointer-events="none">3. Zona Industriale</text>
+                                <text id="rival-svg-temp-3" x="610" y="215" font-family="Plus Jakarta Sans" font-size="14" font-weight="800" fill="#1e293b" text-anchor="middle" pointer-events="none">🌡️ 39.8°C</text>
+                            </g>
+
+                            <!-- Rival District 4: Quartiere Residenziale -->
+                            <g onclick="selectRivalDistrict(4)" class="group cursor-pointer">
+                                <path id="rival-dist-path-4" class="district-path stroke-white stroke-2" fill="#fdba74" d="M 50 220 L 250 280 L 320 380 L 280 550 L 40 520 Z" />
+                                <text x="170" y="390" font-family="Fredoka" font-size="19" font-weight="bold" fill="#7c2d12" text-anchor="middle" pointer-events="none">4. Residenziale</text>
+                                <text id="rival-svg-temp-4" x="170" y="415" font-family="Plus Jakarta Sans" font-size="14" font-weight="800" fill="#7c2d12" text-anchor="middle" pointer-events="none">🌡️ 38.0°C</text>
+                            </g>
+
+                            <!-- Rival District 5: Lungofiume & Costa -->
+                            <g onclick="selectRivalDistrict(5)" class="group cursor-pointer">
+                                <path id="rival-dist-path-5" class="district-path stroke-white stroke-2" fill="#67e8f9" d="M 320 380 L 500 320 L 760 300 L 740 540 L 280 550 Z" />
+                                <text x="520" y="430" font-family="Fredoka" font-size="19" font-weight="bold" fill="#164e63" text-anchor="middle" pointer-events="none">5. Lungofiume & Costa</text>
+                                <text id="rival-svg-temp-5" x="520" y="455" font-family="Plus Jakarta Sans" font-size="14" font-weight="800" fill="#164e63" text-anchor="middle" pointer-events="none">🌡️ 37.5°C</text>
+                            </g>
+                        </svg>
+
+                        <!-- Virtual Mayor Control Badge -->
+                        <div class="absolute bottom-4 right-4 z-20 bg-slate-900/85 backdrop-blur-md text-white px-4 py-2.5 rounded-2xl shadow-xl border-2 border-cyan-400 flex items-center gap-2.5 text-xs font-extrabold">
+                            <i class="fa-solid fa-robot text-cyan-400 text-base"></i>
+                            <span>Gestito autonomamente da Sindaco Giovanni</span>
+                        </div>
+                    </div>
+
+                    <!-- Selected Rival District Interventions Footer -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-black text-slate-500 uppercase">Quartiere Ispezionato:</span>
+                            <span id="rival-selected-district-name-badge" class="font-extrabold text-xs px-3 py-1 rounded-xl bg-cyan-100 text-cyan-800 border border-cyan-200">1. Centro Storico</span>
+                        </div>
+                        <div id="rival-district-interventions-list" class="flex flex-wrap gap-1.5 text-xs">
+                            <span class="text-slate-400 italic">Nessun intervento ancora eseguito dall'AI.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT COLUMN: RIVAL TACHIMETRO & IMPACT CHART (5 cols) -->
+                <div class="lg:col-span-5 space-y-6 flex flex-col justify-between">
+                    
+                    <!-- RIVAL CITIZEN APPROVAL GAUGE (TACHIMETRO) -->
+                    <div class="playful-card rounded-3xl p-5 space-y-4 border-t-8 border-t-cyan-500">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <div class="flex items-center gap-2">
+                                <span class="text-2xl">📣</span>
+                                <h3 class="text-lg font-black font-heading text-slate-800">Tachimetro Città Rivale</h3>
+                            </div>
+                            <span id="rival-tacho-status-badge" class="text-xs font-black px-3 py-1 rounded-xl bg-slate-100 text-slate-600">In attesa</span>
+                        </div>
+
+                        <!-- Gauge Semi-Circle Display -->
+                        <div class="flex flex-col items-center justify-center pt-2">
+                            <div class="relative w-56 h-28 overflow-hidden flex items-end justify-center">
+                                <div class="w-56 h-56 rounded-full border-[18px] border-slate-100 border-b-transparent border-l-transparent transform rotate-[45deg] absolute top-0"></div>
+                                <svg class="w-56 h-28 absolute top-0" viewBox="0 0 200 100">
+                                    <path d="M 20 100 A 80 80 0 0 1 100 20" fill="none" stroke="#f43f5e" stroke-width="18" opacity="0.3"/>
+                                    <path d="M 100 20 A 80 80 0 0 1 152 43" fill="none" stroke="#3b82f6" stroke-width="18" opacity="0.3"/>
+                                    <path d="M 152 43 A 80 80 0 0 1 180 100" fill="none" stroke="#10b981" stroke-width="18" opacity="0.3"/>
+                                </svg>
+                                <div id="rival-gauge-needle" class="w-1.5 h-24 bg-slate-800 absolute bottom-0 origin-bottom transform -rotate-90 transition-all duration-700 rounded-full shadow-lg"></div>
+                                <div class="w-5 h-5 bg-cyan-500 rounded-full absolute bottom-[-2px] border-2 border-white shadow"></div>
+                            </div>
+                            <div class="text-center mt-3">
+                                <div id="rival-gauge-percentage-text" class="text-3xl font-black text-slate-800 font-heading">-- %</div>
+                                <div class="text-xs font-extrabold text-slate-500 flex items-center justify-center gap-4 mt-1">
+                                    <span class="text-emerald-600" id="rival-fav-count-text"><i class="fa-solid fa-thumbs-up"></i> Favorevoli: --%</span>
+                                    <span class="text-rose-500" id="rival-sfav-count-text"><i class="fa-solid fa-thumbs-down"></i> Sfavorevoli: --%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- RIVAL HORIZONTAL IMPACT BAR CHART -->
+                    <div class="playful-card rounded-3xl p-5 space-y-3 flex-grow flex flex-col justify-between border-t-8 border-t-blue-500">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                            <h3 class="font-black text-base font-heading text-slate-800 flex items-center gap-2">
+                                <i class="fa-solid fa-chart-column text-blue-500"></i> Bilancio Vivibilità Rivale
+                            </h3>
+                            <span class="text-xs font-extrabold text-slate-400">Indicatori 0-100%</span>
+                        </div>
+                        <div class="relative w-full h-52">
+                            <canvas id="rivalImpactChart"></canvas>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- BOTTOM CENTER RIVAL STREAK COUNTERS (FIRE & SKULL) -->
+            <div class="bg-gradient-to-r from-cyan-600 via-blue-700 to-indigo-700 p-6 rounded-3xl text-white shadow-2xl border-4 border-white flex flex-col sm:flex-row items-center justify-around gap-6">
+                
+                <!-- POSITIVE STREAK: FIRE 🔥 -->
+                <div class="flex items-center gap-4 bg-white/10 backdrop-blur-md px-6 py-4 rounded-2xl border border-white/20 w-full sm:w-auto justify-center">
+                    <div class="relative">
+                        <div id="rival-fire-icon-box" class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-amber-500 via-orange-500 to-red-500 flex items-center justify-center text-4xl text-yellow-200 shadow-xl border-2 border-yellow-300">
+                            <i class="fa-solid fa-fire"></i>
+                        </div>
+                        <span id="rival-fire-count" class="absolute -top-2 -right-2 bg-yellow-400 text-amber-950 font-black text-sm w-7 h-7 rounded-full flex items-center justify-center border-2 border-white shadow-lg">0</span>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <h4 class="font-black text-base font-heading">Combo Ecologica Rivale</h4>
+                            <span class="bg-yellow-400/30 text-yellow-200 text-[10px] font-extrabold px-2 py-0.5 rounded-md">BONUS AI</span>
+                        </div>
+                        <p class="text-xs text-cyan-100 font-bold">Con 4 scelte verdi consecutive l'AI ottiene <span class="text-yellow-300 font-black">+250.000 Gigi</span>!</p>
+                        <div class="w-36 bg-white/20 h-2 rounded-full mt-2 overflow-hidden">
+                            <div id="rival-fire-progress" class="bg-amber-300 h-full transition-all" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STREAK DIVIDER -->
+                <div class="hidden sm:block w-0.5 h-12 bg-white/20"></div>
+
+                <!-- NEGATIVE STREAK: SKULL 💀 -->
+                <div class="flex items-center gap-4 bg-white/10 backdrop-blur-md px-6 py-4 rounded-2xl border border-white/20 w-full sm:w-auto justify-center">
+                    <div class="relative">
+                        <div id="rival-skull-icon-box" class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-purple-800 via-rose-900 to-slate-900 flex items-center justify-center text-4xl text-rose-300 shadow-xl border-2 border-rose-400">
+                            <i class="fa-solid fa-skull"></i>
+                        </div>
+                        <span id="rival-skull-count" class="absolute -top-2 -right-2 bg-rose-600 text-white font-black text-sm w-7 h-7 rounded-full flex items-center justify-center border-2 border-white shadow-lg">0</span>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <h4 class="font-black text-base font-heading">Smog Città Rivale</h4>
+                            <span class="bg-rose-500/30 text-rose-200 text-[10px] font-extrabold px-2 py-0.5 rounded-md">RISCHIO AI</span>
+                        </div>
+                        <p class="text-xs text-rose-100 font-bold">A <span class="text-rose-300 font-black">-5 flop</span> il Sindaco Virtuale viene sostituito!</p>
+                        <div class="w-36 bg-white/20 h-2 rounded-full mt-2 overflow-hidden">
+                            <div id="rival-skull-progress" class="bg-rose-500 h-full transition-all" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- ================================================================= -->
+    <!-- MODAL 1: TABELLONE DELLE AZIONI (UNIFIED ACTIONS MODAL) -->
+    <!-- ================================================================= -->
+    <div id="modal-actions" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border-4 border-emerald-400 overflow-hidden">
+            
+            <!-- Modal Header -->
+            <div class="p-6 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="text-2xl font-black font-heading flex items-center gap-2">
+                        <span>⚡ TABELLONE DELLE AZIONI</span>
+                    </h3>
+                    <p class="text-xs text-emerald-100 font-bold">Lancia un intervento nel quartiere: <span id="modal-target-district" class="font-black underline text-white">Centro Storico</span></p>
+                </div>
+                <button onclick="closeActionsModal()" class="w-10 h-10 bg-white/20 hover:bg-white/30 rounded-2xl flex items-center justify-center text-white transition-all font-bold">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Actions Grid (9 Actions) -->
+            <div class="p-6 overflow-y-auto flex-grow grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50">
+                
+                <!-- Action 1: Depaving -->
+                <div onclick="executeAction(1)" class="bg-white hover:bg-emerald-50/70 border-2 border-slate-200 hover:border-emerald-400 p-4 rounded-2xl cursor-pointer transition-all flex items-start gap-4 group shadow-sm hover:shadow-md">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl font-bold group-hover:scale-110 transition-transform">🌱</div>
+                    <div class="flex-grow space-y-1">
+                        <h4 class="font-black text-slate-800 text-base group-hover:text-emerald-700">Strappa l'Asfalto! (Depaving)</h4>
+                        <p class="text-xs text-slate-500 font-semibold">Rimuove l'asfalto grigio sostituendolo con prati fioriti e terreno drenante.</p>
+                        <div class="pt-1">
+                            <span class="text-xs font-black bg-amber-100 text-amber-900 px-3 py-1 rounded-xl border border-amber-300">
+                                <i class="fa-solid fa-coins mr-1 text-amber-500"></i> 245.000 Gigi
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action 2: Impianti di Nebulizzazione -->
+                <div onclick="executeAction(2)" class="bg-white hover:bg-cyan-50/70 border-2 border-slate-200 hover:border-cyan-400 p-4 rounded-2xl cursor-pointer transition-all flex items-start gap-4 group shadow-sm hover:shadow-md">
+                    <div class="w-12 h-12 rounded-2xl bg-cyan-100 text-cyan-600 flex items-center justify-center text-2xl font-bold group-hover:scale-110 transition-transform">💨</div>
+                    <div class="flex-grow space-y-1">
+                        <h4 class="font-black text-slate-800 text-base group-hover:text-cyan-700">Nebulizzatori di Freschezza</h4>
+                        <p class="text-xs text-slate-500 font-semibold">Spruzza micro-gocce d'acqua rinfrescanti nelle piazze affollate.</p>
+                        <div class="pt-1">
+                            <span class="text-xs font-black bg-amber-100 text-amber-900 px-3 py-1 rounded-xl border border-amber-300">
+                                <i class="fa-solid fa-coins mr-1 text-amber-500"></i> 75.000 Gigi (50k + 25k H2O)
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action 3: Parchi Pubblici -->
+                <div onclick="executeAction(3)" class="bg-white hover:bg-teal-50/70 border-2 border-slate-200 hover:border-teal-400 p-4 rounded-2xl cursor-pointer transition-all flex items-start gap-4 group shadow-sm hover:shadow-md">
+                    <div class="w-12 h-12 rounded-2xl bg-teal-100 text-teal-600 flex items-center justify-center text-2xl font-bold group-hover:scale-110 transition-transform">🏞️</div>
+                    <div class="flex-grow space-y-1">
+                        <h4 class="font-black text-slate-800 text-base group-hover:text-teal-700">Oasi Verde & Parchi Gioco</h4>
+                        <p class="text-xs text-slate-500 font-semibold">Crea aree alberate attrezzate con scivoli, panchine e scoiattoli felici.</p>
+                        <div class="pt-1">
+                            <span class="text-xs font-black bg-amber-100 text-amber-900 px-3 py-1 rounded-xl border border-amber-300">
+                                <i class="fa-solid fa-coins mr-1 text-amber-500"></i> 25.000 Gigi
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action 4: Albero Bioclimatico -->
+                <div onclick="executeAction(4)" class="bg-white hover:bg-green-50/70 border-2 border-slate-200 hover:border-green-400 p-4 rounded-2xl cursor-pointer transition-all flex items-start gap-4 group shadow-sm hover:shadow-md">
+                    <div class="w-12 h-12 rounded-2xl bg-green-100 text-green-600 flex items-center justify-center text-2xl font-bold group-hover:scale-110 transition-transform">🌳</div>
+                    <div class="flex-grow space-y-1">
+                        <h4 class="font-black text-slate-800 text-base group-hover:text-green-700">Super-Albero Bioclimatico</h4>
+                        <p class="text-xs text-slate-500 font-semibold">Installazione vegetale hi-tech che assorbe la CO2 e rinfresca il quartiere.</p>
+                        <div class="pt-1">
+                            <span class="text-xs font-black bg-amber-100 text-amber-900 px-3 py-1 rounded-xl border border-amber-300">
+                                <i class="fa-solid fa-coins mr-1 text-amber-500"></i> 300.000 Gigi
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action 5: Pannelli Solari -->
+                <div onclick="executeAction(5)" class="bg-white hover:bg-amber-50/70 border-2 border-slate-200 hover:border-amber-400 p-4 rounded-2xl cursor-pointer transition-all flex items-start gap-4 group shadow-sm hover:shadow-md">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl font-bold group-hover:scale-110 transition-transform">☀️</div>
+                    <div class="flex-grow space-y-1">
+                        <h4 class="font-black text-slate-800 text-base group-hover:text-amber-700">Tetti Solari Scintillanti</h4>
+                        <p class="text-xs text-slate-500 font-semibold">Cattura l'energia del sole per alimentare le abitazioni della zona.</p>
+                        <div class="pt-1">
+                            <span class="text-xs font-black bg-amber-100 text-amber-900 px-3 py-1 rounded-xl border border-amber-300">
+                                <i class="fa-solid fa-coins mr-1 text-amber-500"></i> 130.000 Gigi
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action 6: Parcheggio Coperto -->
+                <div onclick="executeAction(6)" class="bg-white hover:bg-slate-100 border-2 border-slate-200 hover:border-slate-400 p-4 rounded-2xl cursor-pointer transition-all flex items-start gap-4 group shadow-sm hover:shadow-md">
+                    <div class="w-12 h-12 rounded-2xl bg-slate-200 text-slate-700 flex items-center justify-center text-2xl font-bold group-hover:scale-110 transition-transform">🅿️</div>
+                    <div class="flex-grow space-y-1">
+                        <h4 class="font-black text-slate-800 text-base">Parcheggio di Cemento</h4>
+                        <p class="text-xs text-slate-500 font-semibold">Costruzione di un complesso multipiano in cemento armato.</p>
+                        <div class="pt-1">
+                            <span class="text-xs font-black bg-amber-100 text-amber-900 px-3 py-1 rounded-xl border border-amber-300">
+                                <i class="fa-solid fa-coins mr-1 text-amber-500"></i> 180.000 Gigi
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action 7: Centro Commerciale -->
+                <div onclick="executeAction(7)" class="bg-white hover:bg-purple-50/70 border-2 border-slate-200 hover:border-purple-400 p-4 rounded-2xl cursor-pointer transition-all flex items-start gap-4 group shadow-sm hover:shadow-md">
+                    <div class="w-12 h-12 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center text-2xl font-bold group-hover:scale-110 transition-transform">🏢</div>
+                    <div class="flex-grow space-y-1">
+                        <h4 class="font-black text-slate-800 text-base">Tempio dello Shopping</h4>
+                        <p class="text-xs text-slate-500 font-semibold">Imponente galleria commerciale climatizzata ad alta intensità.</p>
+                        <div class="pt-1">
+                            <span class="text-xs font-black bg-amber-100 text-amber-900 px-3 py-1 rounded-xl border border-amber-300">
+                                <i class="fa-solid fa-coins mr-1 text-amber-500"></i> 350.000 Gigi
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action 8: Industria -->
+                <div onclick="executeAction(8)" class="bg-white hover:bg-rose-50/70 border-2 border-slate-200 hover:border-rose-400 p-4 rounded-2xl cursor-pointer transition-all flex items-start gap-4 group shadow-sm hover:shadow-md">
+                    <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl font-bold group-hover:scale-110 transition-transform">🏭</div>
+                    <div class="flex-grow space-y-1">
+                        <h4 class="font-black text-slate-800 text-base">Ecomostro Industriale</h4>
+                        <p class="text-xs text-slate-500 font-semibold">Ciminiere fumanti e macchinari che rilasciano calore continuo.</p>
+                        <div class="pt-1">
+                            <span class="text-xs font-black bg-amber-100 text-amber-900 px-3 py-1 rounded-xl border border-amber-300">
+                                <i class="fa-solid fa-coins mr-1 text-amber-500"></i> 400.000 Gigi
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action 9: Discarica -->
+                <div onclick="executeAction(9)" class="bg-white hover:bg-stone-100 border-2 border-slate-200 hover:border-stone-400 p-4 rounded-2xl cursor-pointer transition-all flex items-start gap-4 group shadow-sm hover:shadow-md md:col-span-2">
+                    <div class="w-12 h-12 rounded-2xl bg-stone-200 text-stone-700 flex items-center justify-center text-2xl font-bold group-hover:scale-110 transition-transform">🗑️</div>
+                    <div class="flex-grow space-y-1">
+                        <h4 class="font-black text-slate-800 text-base">Discarica Fumante</h4>
+                        <p class="text-xs text-slate-500 font-semibold">Sito di stoccaggio e accumulo rifiuti indifferenziati all'aperto.</p>
+                        <div class="pt-1">
+                            <span class="text-xs font-black bg-amber-100 text-amber-900 px-3 py-1 rounded-xl border border-amber-300">
+                                <i class="fa-solid fa-coins mr-1 text-amber-500"></i> 150.000 Gigi
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="p-4 bg-white border-t border-slate-200 text-right">
+                <button onclick="closeActionsModal()" class="px-6 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-xl font-black text-sm transition-all font-heading">
+                    Chiudi Tabellone
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- MODAL 2: RISULTATO VERDETTO (RESULT MODAL) -->
+    <!-- ================================================================= -->
+    <div id="modal-result" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 text-center space-y-5 shadow-2xl border-4 border-purple-300">
+            
+            <div id="res-icon-container" class="w-20 h-20 mx-auto rounded-3xl flex items-center justify-center text-4xl shadow-lg border-2 border-white">
+                <i id="res-icon" class="fa-solid fa-check"></i>
+            </div>
+
+            <div class="space-y-1">
+                <span id="res-badge" class="text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider">Approvata!</span>
+                <h3 id="res-title" class="text-2xl font-black font-heading text-slate-800">Azione Completata!</h3>
+                <p id="res-desc" class="text-xs font-bold text-slate-500">I cittadini hanno votato sul tuo intervento.</p>
+            </div>
+
+            <!-- Stats Impact Box -->
+            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3 text-sm">
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-600 font-extrabold"><i class="fa-solid fa-users text-indigo-500 mr-1.5"></i> Voto Cittadini:</span>
+                    <span id="res-fav-percent" class="font-black text-slate-900 font-heading">75%</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-600 font-extrabold"><i class="fa-solid fa-temperature-half text-rose-500 mr-1.5"></i> Temp. Quartiere:</span>
+                    <span id="res-temp-change" class="font-black text-emerald-600 font-heading">-1.2 °C</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-600 font-extrabold"><i class="fa-solid fa-coins text-amber-500 mr-1.5"></i> Bilancio Gigi:</span>
+                    <span id="res-money-change" class="font-black text-amber-600 font-heading">-245.000 Gigi</span>
+                </div>
+            </div>
+
+            <button onclick="closeResultModal()" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-black py-3.5 rounded-2xl shadow-lg transition-all font-heading text-base">
+                Continua il Mandato 🚀
+            </button>
+        </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- MODAL 3: GAME OVER / NUOVA IDENTITA' -->
+    <!-- ================================================================= -->
+    <div id="modal-gameover" class="fixed inset-0 z-50 bg-rose-950/80 backdrop-blur-md hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-8 text-center space-y-6 shadow-2xl border-4 border-rose-300">
+            
+            <div class="w-20 h-20 mx-auto rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-4xl shadow-inner animate-bounce">
+                <i class="fa-solid fa-skull"></i>
+            </div>
+
+            <div class="space-y-2">
+                <h3 class="text-3xl font-black font-heading text-rose-600">GAME OVER!</h3>
+                <p id="gameover-reason" class="text-xs text-slate-600 font-extrabold">La tua reputazione è crollata o hai accumulato troppe azioni negative!</p>
+            </div>
+
+            <div class="bg-rose-50 p-4 rounded-2xl border border-rose-200 text-xs text-rose-900 space-y-1 font-extrabold">
+                <p>Il Consiglio Comunale ti ha sfiduciato.</p>
+                <p>Ricomincia da capo assumendo una nuova identità di Sindaco!</p>
+            </div>
+
+            <!-- New Mayor Name Input -->
+            <div class="space-y-2 text-left">
+                <label class="text-xs font-black text-slate-500 uppercase tracking-wider block">Nome del Nuovo Sindaco:</label>
+                <div class="flex gap-2">
+                    <input type="text" id="new-mayor-input" value="Sindaco Elena Verdi" class="flex-grow border-2 border-purple-300 rounded-xl px-4 py-2.5 text-sm font-black text-slate-800 focus:outline-none focus:border-purple-600">
+                    <button onclick="generateRandomMayorNameInModal()" class="bg-amber-400 hover:bg-amber-500 border border-amber-300 text-amber-950 px-3 py-2.5 rounded-xl text-sm font-black" title="Genera nome casuale">
+                        <i class="fa-solid fa-dice"></i>
+                    </button>
+                </div>
+            </div>
+
+            <button onclick="restartGameWithNewMayor()" class="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-black py-4 rounded-2xl shadow-xl transition-all text-base font-heading">
+                <i class="fa-solid fa-rotate-right mr-2"></i> Ricomincia Nuova Partita
+            </button>
+        </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- MODAL 4: RESOCONTO FINE MANDATO & VERDETTO DEL POPOLO -->
+    <!-- ================================================================= -->
+    <div id="modal-endgame-report" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border-4 border-amber-400 overflow-hidden">
+            
+            <!-- Report Header -->
+            <div class="p-5 sm:p-6 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 text-white text-center space-y-1">
+                <span id="report-end-reason-badge" class="inline-block text-xs font-black uppercase tracking-widest bg-white/20 px-3 py-1 rounded-full">⏱️ Tempo Scaduto (02:30)</span>
+                <h3 class="text-2xl sm:text-3xl font-black font-heading">⚖️ Resoconto di Fine Mandato & Giudizio del Popolo</h3>
+                <p class="text-xs sm:text-sm text-purple-100 font-bold">Confronto diretto tra la tua amministrazione e la Città Rivale</p>
+            </div>
+
+            <!-- Report Body -->
+            <div class="p-5 sm:p-6 overflow-y-auto flex-grow space-y-6 bg-slate-50">
+                
+                <!-- Side-by-Side Comparison Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    
+                    <!-- Player City Summary -->
+                    <div class="bg-white rounded-2xl p-4 border-2 border-purple-300 shadow-sm space-y-3">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="text-2xl">🏛️</span>
+                                <div>
+                                    <span class="text-[10px] font-black uppercase text-purple-600 block">La Tua Città</span>
+                                    <h4 id="rep-player-name" class="font-black text-slate-900 font-heading text-base">Sindaco Marco Rossi</h4>
+                                </div>
+                            </div>
+                            <span id="rep-player-score" class="px-2.5 py-1 rounded-xl bg-purple-100 text-purple-800 font-black text-xs font-heading">Punti: 0</span>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 text-center text-xs">
+                            <div class="bg-pink-50 p-2 rounded-xl border border-pink-200">
+                                <span class="text-[10px] text-pink-600 font-black block">Popolarità</span>
+                                <span id="rep-player-rep" class="font-black text-slate-900 text-sm">85%</span>
+                            </div>
+                            <div class="bg-sky-50 p-2 rounded-xl border border-sky-200">
+                                <span class="text-[10px] text-sky-600 font-black block">Clima Medio</span>
+                                <span id="rep-player-temp" class="font-black text-slate-900 text-sm">38.2°C</span>
+                            </div>
+                            <div class="bg-amber-50 p-2 rounded-xl border border-amber-200">
+                                <span class="text-[10px] text-amber-700 font-black block">Cassa Gigi</span>
+                                <span id="rep-player-budget" class="font-black text-slate-900 text-sm">450.000</span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <span class="text-[11px] font-black text-slate-500 uppercase block mb-1.5">Attività Svolte (<span id="rep-player-act-count">0</span>):</span>
+                            <div id="rep-player-actions-list" class="max-h-28 overflow-y-auto flex flex-wrap gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-200 text-xs">
+                                <span class="text-slate-400 italic">Nessuna attività compiuta.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Rival City Summary -->
+                    <div class="bg-white rounded-2xl p-4 border-2 border-cyan-300 shadow-sm space-y-3">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="text-2xl">🤖</span>
+                                <div>
+                                    <span class="text-[10px] font-black uppercase text-cyan-700 block">Città Rivale (AI)</span>
+                                    <h4 id="rep-rival-name" class="font-black text-slate-900 font-heading text-base">Sindaco Giovanni</h4>
+                                </div>
+                            </div>
+                            <span id="rep-rival-score" class="px-2.5 py-1 rounded-xl bg-cyan-100 text-cyan-800 font-black text-xs font-heading">Punti: 0</span>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 text-center text-xs">
+                            <div class="bg-pink-50 p-2 rounded-xl border border-pink-200">
+                                <span class="text-[10px] text-pink-600 font-black block">Popolarità</span>
+                                <span id="rep-rival-rep" class="font-black text-slate-900 text-sm">85%</span>
+                            </div>
+                            <div class="bg-sky-50 p-2 rounded-xl border border-sky-200">
+                                <span class="text-[10px] text-sky-600 font-black block">Clima Medio</span>
+                                <span id="rep-rival-temp" class="font-black text-slate-900 text-sm">38.2°C</span>
+                            </div>
+                            <div class="bg-amber-50 p-2 rounded-xl border border-amber-200">
+                                <span class="text-[10px] text-amber-700 font-black block">Cassa Gigi</span>
+                                <span id="rep-rival-budget" class="font-black text-slate-900 text-sm">450.000</span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <span class="text-[11px] font-black text-slate-500 uppercase block mb-1.5">Attività Città Rivale (<span id="rep-rival-act-count">0</span>):</span>
+                            <div id="rep-rival-actions-list" class="max-h-28 overflow-y-auto flex flex-wrap gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-200 text-xs">
+                                <span class="text-slate-400 italic">Nessuna attività compiuta dall'AI.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- THE PEOPLE'S VERDICT BANNER (KEEP MAYOR VS BURN AT THE STAKE) -->
+                <div id="verdict-box" class="rounded-3xl p-5 sm:p-6 text-center space-y-3 border-4 shadow-lg transition-all">
+                    <div id="verdict-emoji" class="text-5xl animate-bounce">👑</div>
+
+                    <!-- ANGRY MOB WITH TORCHES & PITCHFORKS SCENE (SHOWN WHEN BURNED AT THE STAKE) -->
+                    <div id="angry-mob-scene" class="hidden relative w-full max-w-2xl mx-auto overflow-hidden rounded-2xl bg-gradient-to-b from-slate-950/80 via-rose-950/70 to-amber-950/85 border-2 border-amber-300/70 pt-3 px-2 pb-1 shadow-inner">
+                        <svg id="angry-mob-svg" viewBox="0 0 640 165" class="w-full h-36 sm:h-44 overflow-visible">
+                            <!-- Warm Firelight Glow -->
+                            <defs>
+                                <radialGradient id="pyreGlow" cx="50%" cy="65%" r="45%">
+                                    <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.55"/>
+                                    <stop offset="55%" stop-color="#f97316" stop-opacity="0.22"/>
+                                    <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+                                </radialGradient>
+                            </defs>
+                            <ellipse cx="320" cy="115" rx="220" ry="70" fill="url(#pyreGlow)" />
+
+                            <!-- Cobblestone Piazza Ground -->
+                            <rect x="0" y="146" width="640" height="20" rx="6" fill="#292524" opacity="0.85" />
+                            <line x1="0" y1="146" x2="640" y2="146" stroke="#fb923c" stroke-width="2" opacity="0.5" />
+
+                            <!-- CENTER STAKE & BONFIRE (IL ROGO) -->
+                            <g transform="translate(320, 146)">
+                                <!-- Wooden Stake Pole -->
+                                <rect x="-6" y="-92" width="12" height="92" rx="3" fill="#78350f" stroke="#451a03" stroke-width="2" />
+                                <!-- Crossbar rope -->
+                                <rect x="-24" y="-68" width="48" height="7" rx="3" fill="#92400e" stroke="#451a03" stroke-width="1.5" />
+                                <!-- Big Bonfire Flames -->
+                                <g class="torch-flame">
+                                    <path d="M -34 0 C -42 -35, -18 -60, 0 -86 C 18 -60, 42 -35, 34 0 Z" fill="#ea580c" />
+                                    <path d="M -23 0 C -28 -28, -12 -48, 0 -68 C 12 -48, 28 -28, 23 0 Z" fill="#f59e0b" />
+                                    <path d="M -12 0 C -15 -18, -6 -32, 0 -46 C 6 -32, 15 -18, 12 0 Z" fill="#fef08a" />
+                                </g>
+                                <!-- Stacked Wooden Logs -->
+                                <rect x="-38" y="-10" width="76" height="10" rx="5" fill="#7c2d12" stroke="#431407" stroke-width="2" transform="rotate(-8)" />
+                                <rect x="-38" y="-10" width="76" height="10" rx="5" fill="#9a3412" stroke="#431407" stroke-width="2" transform="rotate(9)" />
+                            </g>
+
+                            <!-- LEFT MOB: 3 OMINI CON TORCE E FORCONI -->
+                            <g class="mob-group-left">
+                                <!-- Shout Bubble Left -->
+                                <g transform="translate(75, 22)">
+                                    <rect x="-42" y="-14" width="84" height="22" rx="11" fill="#fef08a" stroke="#b45309" stroke-width="2" />
+                                    <text x="0" y="1" font-family="Fredoka, sans-serif" font-size="11" font-weight="bold" fill="#991b1b" text-anchor="middle">AL ROGO! 🔥</text>
+                                </g>
+
+                                <!-- Omino Left 1 (far left - Torch) -->
+                                <g transform="translate(55, 146)">
+                                    <line x1="-6" y1="-22" x2="-10" y2="0" stroke="#1e293b" stroke-width="4" stroke-linecap="round" />
+                                    <line x1="6" y1="-22" x2="10" y2="0" stroke="#1e293b" stroke-width="4" stroke-linecap="round" />
+                                    <rect x="-12" y="-50" width="24" height="30" rx="9" fill="#3b82f6" stroke="#1e3a8a" stroke-width="2" />
+                                    <circle cx="0" cy="-64" r="13" fill="#fde68a" stroke="#92400e" stroke-width="2" />
+                                    <line x1="-6" y1="-68" x2="-1" y2="-65" stroke="#7f1d1d" stroke-width="2.2" stroke-linecap="round" />
+                                    <line x1="7" y1="-68" x2="2" y2="-65" stroke="#7f1d1d" stroke-width="2.2" stroke-linecap="round" />
+                                    <circle cx="1" cy="-58" r="3.5" fill="#991b1b" />
+                                    <g class="weapon-wave">
+                                        <line x1="8" y1="-44" x2="22" y2="-68" stroke="#fde68a" stroke-width="4.5" stroke-linecap="round" />
+                                        <rect x="20" y="-96" width="5" height="34" rx="2" fill="#78350f" />
+                                        <path class="torch-flame" d="M 15 -95 C 13 -108, 22 -118, 22.5 -124 C 23 -118, 32 -108, 30 -95 Z" fill="#f97316" />
+                                        <path class="torch-flame" d="M 18 -95 C 17 -104, 22.5 -111, 22.5 -115 C 22.5 -111, 28 -104, 27 -95 Z" fill="#fef08a" />
+                                    </g>
+                                </g>
+
+                                <!-- Omino Left 2 (middle left - Pitchfork / Forcone) -->
+                                <g transform="translate(125, 146)">
+                                    <line x1="-6" y1="-22" x2="-11" y2="0" stroke="#1e293b" stroke-width="4" stroke-linecap="round" />
+                                    <line x1="6" y1="-22" x2="11" y2="0" stroke="#1e293b" stroke-width="4" stroke-linecap="round" />
+                                    <rect x="-12" y="-50" width="24" height="30" rx="9" fill="#10b981" stroke="#065f46" stroke-width="2" />
+                                    <circle cx="0" cy="-64" r="13" fill="#fed7aa" stroke="#9a3412" stroke-width="2" />
+                                    <line x1="-5" y1="-68" x2="0" y2="-65" stroke="#7f1d1d" stroke-width="2.2" stroke-linecap="round" />
+                                    <line x1="8" y1="-68" x2="3" y2="-65" stroke="#7f1d1d" stroke-width="2.2" stroke-linecap="round" />
+                                    <ellipse cx="2" cy="-58" rx="4" ry="3" fill="#991b1b" />
+                                    <g class="weapon-wave-alt">
+                                        <line x1="8" y1="-44" x2="22" y2="-66" stroke="#fed7aa" stroke-width="4.5" stroke-linecap="round" />
+                                        <line x1="20" y1="-35" x2="25" y2="-98" stroke="#92400e" stroke-width="4.5" stroke-linecap="round" />
+                                        <path d="M 15 -116 L 15 -102 Q 15 -96 25 -96 Q 35 -96 35 -102 L 35 -116" fill="none" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round" />
+                                        <line x1="25" y1="-96" x2="25" y2="-118" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round" />
+                                    </g>
+                                </g>
+
+                                <!-- Omino Left 3 (front left - Torch) -->
+                                <g transform="translate(195, 146)">
+                                    <line x1="-6" y1="-22" x2="-10" y2="0" stroke="#1e293b" stroke-width="4" stroke-linecap="round" />
+                                    <line x1="6" y1="-22" x2="10" y2="0" stroke="#1e293b" stroke-width="4" stroke-linecap="round" />
+                                    <rect x="-12" y="-50" width="24" height="30" rx="9" fill="#f59e0b" stroke="#92400e" stroke-width="2" />
+                                    <circle cx="0" cy="-64" r="13" fill="#fde68a" stroke="#92400e" stroke-width="2" />
+                                    <line x1="-4" y1="-68" x2="1" y2="-65" stroke="#7f1d1d" stroke-width="2.2" stroke-linecap="round" />
+                                    <line x1="8" y1="-68" x2="3" y2="-65" stroke="#7f1d1d" stroke-width="2.2" stroke-linecap="round" />
+                                    <circle cx="3" cy="-58" r="3.5" fill="#991b1b" />
+                                    <g class="weapon-wave">
+                                        <line x1="9" y1="-44" x2="23" y2="-68" stroke="#fde68a" stroke-width="4.5" stroke-linecap="round" />
+                                        <rect x="21" y="-96" width="5" height="34" rx="2" fill="#78350f" />
+                                        <path class="torch-flame" d="M 16 -95 C 14 -108, 23 -118, 23.5 -125 C 24 -118, 33 -108, 31 -95 Z" fill="#ef4444" />
+                                        <path class="torch-flame" d="M 19 -95 C 18 -104, 23.5 -111, 23.5 -116 C 23.5 -111, 29 -104, 28 -95 Z" fill="#fef08a" />
+                                    </g>
+                                </g>
+                            </g>
+
+                            <!-- RIGHT MOB: 3 OMINI CON FORCONI E TORCE -->
+                            <g class="mob-group-right">
+                                <!-- Shout Bubble Right -->
+                                <g transform="translate(555, 22)">
+                                    <rect x="-48" y="-14" width="96" height="22" rx="11" fill="#fef08a" stroke="#b45309" stroke-width="2" />
+                                    <text x="0" y="1" font-family="Fredoka, sans-serif" font-size="11" font-weight="bold" fill="#991b1b" text-anchor="middle">FORCONI! 🔱</text>
+                                </g>
+
+                                <!-- Omino Right 1 (front right - Pitchfork) -->
+                                <g transform="translate(445, 146)">
+                                    <line x1="-6" y1="-22" x2="-10" y2="0" stroke="#1e293b" stroke-width="4" stroke-linecap="round" />
+                                    <line x1="6" y1="-22" x2="10" y2="0" stroke="#1e293b" stroke-width="4" stroke-linecap="round" />
+                                    <rect x="-12" y="-50" width="24" height="30" rx="9" fill="#ec4899" stroke="#831843" stroke-width="2" />
+                                    <circle cx="0" cy="-64" r="13" fill="#fde68a" stroke="#92400e" stroke-width="2" />
+                                    <line x1="-8" y1="-68" x2="-3" y2="-65" stroke="#7f1d1d" stroke-width="2.2" stroke-linecap="round" />
+                                    <line x1="4" y1="-68" x2="-1" y2="-65" stroke="#7f1d1d" stroke-width="2.2" stroke-linecap="round" />
+                                    <circle cx="-3" cy="-58" r="3.5" fill="#991b1b" />
+                                    <g class="weapon-wave-alt">
+                                        <line x1="-9" y1="-44" x2="-22" y2="-66" stroke="#fde68a" stroke-width="4.5" stroke-linecap="round" />
+                                        <line x1="-20" y1="-35" x2="-25" y2="-98" stroke="#92400e" stroke-width="4.5" stroke-linecap="round" />
+                                        <path d="M -35 -116 L -35 -102 Q -35 -96 -25 -96 Q -15 -96 -15 -102 L -15 -116" fill="none" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round" />
+                                        <line x1="-25" y1="-96" x2="-25" y2="-118" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round" />
+                                    </g>
+                                </g>
+
+                                <!-- Omino Right 2 (middle right - Torch) -->
+                                <g transform="translate(515, 146)">
+                                    <line x1="-6" y1="-22" x2="-11" y2="0" stroke="#1e293b" stroke-width="4" stroke-linecap="round" />
+                                    <line x1="6" y1="-22" x2="11" y2="0" stroke="#1e293b" stroke-width="4" stroke-linecap="round" />
+                                    <rect x="-12" y="-50" width="24" height="30" rx="9" fill="#8b5cf6" stroke="#4c1d95" stroke-width="2" />
+                                    <circle cx="0" cy="-64" r="13" fill="#fed7aa" stroke="#9a3412" stroke-width="2" />
+                                    <line x1="-8" y1="-68" x2="-3" y2="-65" stroke="#7f1d1d" stroke-width="2.2" stroke-linecap="round" />
+                                    <line x1="5" y1="-68" x2="0" y2="-65" stroke="#7f1d1d" stroke-width="2.2" stroke-linecap="round" />
+                                    <ellipse cx="-2" cy="-58" rx="4" ry="3" fill="#991b1b" />
+                                    <g class="weapon-wave">
+                                        <line x1="-8" y1="-44" x2="-22" y2="-68" stroke="#fed7aa" stroke-width="4.5" stroke-linecap="round" />
+                                        <rect x="-25" y="-96" width="5" height="34" rx="2" fill="#78350f" />
+                                        <path class="torch-flame" d="M -30 -95 C -32 -108, -23 -118, -22.5 -124 C -22 -118, -13 -108, -15 -95 Z" fill="#f97316" />
+                                        <path class="torch-flame" d="M -27 -95 C -28 -104, -22.5 -111, -22.5 -115 C -22.5 -111, -17 -104, -18 -95 Z" fill="#fef08a" />
+                                    </g>
+                                </g>
+
+                                <!-- Omino Right 3 (far right - Pitchfork) -->
+                                <g transform="translate(585, 146)">
+                                    <line x1="-6" y1="-22" x2="-10" y2="0" stroke="#1e293b" stroke-width="4" stroke-linecap="round" />
+                                    <line x1="6" y1="-22" x2="10" y2="0" stroke="#1e293b" stroke-width="4" stroke-linecap="round" />
+                                    <rect x="-12" y="-50" width="24" height="30" rx="9" fill="#06b6d4" stroke="#164e63" stroke-width="2" />
+                                    <circle cx="0" cy="-64" r="13" fill="#fde68a" stroke="#92400e" stroke-width="2" />
+                                    <line x1="-7" y1="-68" x2="-2" y2="-65" stroke="#7f1d1d" stroke-width="2.2" stroke-linecap="round" />
+                                    <line x1="6" y1="-68" x2="1" y2="-65" stroke="#7f1d1d" stroke-width="2.2" stroke-linecap="round" />
+                                    <circle cx="-1" cy="-58" r="3.5" fill="#991b1b" />
+                                    <g class="weapon-wave-alt">
+                                        <line x1="-8" y1="-44" x2="-22" y2="-66" stroke="#fde68a" stroke-width="4.5" stroke-linecap="round" />
+                                        <line x1="-20" y1="-35" x2="-25" y2="-98" stroke="#92400e" stroke-width="4.5" stroke-linecap="round" />
+                                        <path d="M -35 -116 L -35 -102 Q -35 -96 -25 -96 Q -15 -96 -15 -102 L -15 -116" fill="none" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round" />
+                                        <line x1="-25" y1="-96" x2="-25" y2="-118" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round" />
+                                    </g>
+                                </g>
+                            </g>
+                        </svg>
+                    </div>
+
+                    <span id="verdict-pill" class="inline-block text-xs font-black uppercase px-3 py-1 rounded-full tracking-wider">Verdetto della Piazza</span>
+                    <h4 id="verdict-title" class="text-2xl sm:text-3xl font-black font-heading">IL POPOLO TI RICONFERMA SINDACO!</h4>
+                    <p id="verdict-description" class="text-xs sm:text-sm font-bold max-w-xl mx-auto">
+                        La cittadinanza esulta per il tuo operato rispetto alla città rivale!
+                    </p>
+
+                    <!-- New Mayor Input shown ONLY when burned at the stake -->
+                    <div id="verdict-new-mayor-box" class="hidden max-w-md mx-auto pt-2 space-y-2 text-left">
+                        <label class="text-xs font-black uppercase tracking-wider block text-rose-100">Scegli l'identità del Successore:</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="verdict-mayor-input" value="Sindaca Elena Verdi" class="flex-grow border-2 border-amber-300 rounded-xl px-4 py-2.5 text-sm font-black text-slate-900 bg-white focus:outline-none">
+                            <button onclick="generateRandomMayorNameInVerdict()" class="bg-amber-400 hover:bg-amber-300 text-amber-950 px-3.5 py-2.5 rounded-xl text-sm font-black shadow" title="Genera nome casuale">
+                                <i class="fa-solid fa-dice"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Report Footer Action -->
+            <div class="p-4 bg-white border-t border-slate-200 flex justify-center">
+                <button id="verdict-action-btn" onclick="handlePostVerdictRestart()" class="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-black text-base shadow-xl transition-all font-heading flex items-center gap-2">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span id="verdict-btn-text">Inizia un Nuovo Mandato (02:30)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ================================================================= -->
+    <!-- JAVASCRIPT GAME ENGINE -->
+    <!-- ================================================================= -->
+    <script>
+        // --- TIMER STATE (2 MINUTES AND A HALF = 150 SECONDS) ---
+        const ROUND_DURATION_SECONDS = 150;
+        const INITIAL_BUDGET = 450000;
+        let timeRemaining = ROUND_DURATION_SECONDS;
+        let timerInterval = null;
+        let isTimerRunning = false;
+        let mandateStarted = false;
+        let roundEnded = false;
+        let lastVerdictKeepMayor = true;
+        let pendingOutOfMoneyReport = false;
+
+        // --- HELPER TO CREATE FRESH DISTRICTS (37°C - 40°C, MAX DROP 5°C) ---
+        function createInitialDistricts() {
+            return {
+                1: { name: "Centro Storico", initialTemp: 38.5, temp: 38.5, actions: [] },
+                2: { name: "Quartiere Verde", initialTemp: 37.2, temp: 37.2, actions: [] },
+                3: { name: "Zona Industriale", initialTemp: 39.8, temp: 39.8, actions: [] },
+                4: { name: "Quartiere Residenziale", initialTemp: 38.0, temp: 38.0, actions: [] },
+                5: { name: "Lungofiume & Costa", initialTemp: 37.5, temp: 37.5, actions: [] }
+            };
+        }
+
+        // --- PLAYER GAME STATE (INITIAL BUDGET: 450.000 GIGI) ---
+        let gameState = {
+            mayorName: "Sindaco Marco Rossi",
+            budget: INITIAL_BUDGET,
+            reputation: 85, // percentage (0-100)
+            positiveStreak: 0,
+            negativeStreak: 0,
+            selectedDistrictId: 1,
+            districts: createInitialDistricts()
+        };
+
+        // --- VIRTUAL RIVAL CITY STATE (SINDACO GIOVANNI - BUDGET: 450.000 GIGI) ---
+        const RIVAL_NAMES = [
+            "Sindaco Giovanni"
+        ];
+        let rivalIndex = 0;
+
+        let rivalState = {
+            mayorName: RIVAL_NAMES[0],
+            budget: INITIAL_BUDGET,
+            reputation: 85,
+            positiveStreak: 0,
+            negativeStreak: 0,
+            selectedDistrictId: 1,
+            lastMoveSummary: "⚡ Sindaco Giovanni pronto a governare la Città Rivale...",
+            districts: createInitialDistricts()
+        };
+
+        // --- ACTIONS DICTIONARY ---
+        const ACTIONS = {
+            1: { id: 1, name: "Strappa l'Asfalto! (Depaving)", cost: 245000, isPositive: true, tempImpact: -1.4, baseFav: [70, 88], icon: "🌱" },
+            2: { id: 2, name: "Nebulizzatori di Freschezza", cost: 75000, isPositive: true, tempImpact: -0.9, baseFav: [74, 90], icon: "💨" },
+            3: { id: 3, name: "Oasi Verde & Parchi Gioco", cost: 25000, isPositive: true, tempImpact: -1.1, baseFav: [78, 94], icon: "🏞️" },
+            4: { id: 4, name: "Super-Albero Bioclimatico", cost: 300000, isPositive: true, tempImpact: -2.2, baseFav: [72, 89], icon: "🌳" },
+            5: { id: 5, name: "Tetti Solari Scintillanti", cost: 130000, isPositive: true, tempImpact: -1.6, baseFav: [71, 87], icon: "☀️" },
+            6: { id: 6, name: "Parcheggio di Cemento", cost: 180000, isPositive: false, tempImpact: 1.6, baseFav: [35, 52], icon: "🅿️" },
+            7: { id: 7, name: "Tempio dello Shopping", cost: 350000, isPositive: false, tempImpact: 2.2, baseFav: [38, 56], icon: "🏢" },
+            8: { id: 8, name: "Ecomostro Industriale", cost: 400000, isPositive: false, tempImpact: 3.0, baseFav: [24, 46], icon: "🏭" },
+            9: { id: 9, name: "Discarica Fumante", cost: 150000, isPositive: false, tempImpact: 2.5, baseFav: [18, 38], icon: "🗑️" }
+        };
+
+        const MIN_ACTION_COST = Math.min(...Object.values(ACTIONS).map(a => a.cost)); // 25.000 Gigi
+
+        function canAffordAnyAction(budget) {
+            return budget >= MIN_ACTION_COST;
+        }
+
+        // --- AUDIO SYNTH (Web Audio API) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSound(type) {
+            if (!audioCtx) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                const now = audioCtx.currentTime;
+                if (type === 'success') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.exponentialRampToValueAtTime(880, now + 0.3);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } else if (type === 'bonus') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.1);
+                    osc.frequency.setValueAtTime(783.99, now + 0.2);
+                    osc.frequency.setValueAtTime(1046.50, now + 0.3);
+                    gain.gain.setValueAtTime(0.3, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                } else if (type === 'fail') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.exponentialRampToValueAtTime(120, now + 0.4);
+                    gain.gain.setValueAtTime(0.3, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                }
+            } catch (e) {
+                console.log(e);
+            }
+        }
+
+        // --- CHART JS HORIZONTAL BARS INITIALIZATION ---
+        let impactChart = null;
+        let rivalImpactChart = null;
+
+        function buildBarChartConfig(stateObj) {
+            const avgTemp = getGlobalAverageTemp(stateObj);
+            const climateScore = Math.min(100, Math.max(0, 100 - ((avgTemp - 32.0) / 8.0) * 100));
+            return {
+                type: 'bar',
+                data: {
+                    labels: ['Popolarità 💖', 'Verde Urbano 🌿', 'Cassa Gigi 🪙', 'Clima Fresco ❄️', 'Consenso 🗣️'],
+                    datasets: [{
+                        label: 'Punti Vivibilità',
+                        data: [
+                            stateObj.reputation, 
+                            Math.min(100, 50 + stateObj.positiveStreak * 10), 
+                            Math.min(100, (stateObj.budget / INITIAL_BUDGET) * 100), 
+                            climateScore, 
+                            stateObj.reputation
+                        ],
+                        backgroundColor: [
+                            '#ec4899', // Pink - Popolarità
+                            '#10b981', // Emerald - Verde Urbano
+                            '#f59e0b', // Amber - Cassa Gigi
+                            '#06b6d4', // Cyan - Clima Fresco
+                            '#6366f1'  // Indigo - Consenso
+                        ],
+                        borderRadius: 12,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            min: 0,
+                            max: 100,
+                            grid: { color: 'rgba(203, 213, 225, 0.4)' },
+                            ticks: {
+                                font: { family: 'Fredoka', size: 11, weight: 'bold' },
+                                color: '#64748b',
+                                callback: function(value) { return value + '%'; }
+                            }
+                        },
+                        y: {
+                            grid: { display: false },
+                            ticks: {
+                                font: { family: 'Plus Jakarta Sans', size: 11, weight: '800' },
+                                color: '#334155'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return ' Livello: ' + Math.round(context.raw) + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+        }
+
+        function initChart() {
+            const ctx = document.getElementById('impactChart').getContext('2d');
+            impactChart = new Chart(ctx, buildBarChartConfig(gameState));
+        }
+
+        function initRivalChart() {
+            const ctx = document.getElementById('rivalImpactChart').getContext('2d');
+            rivalImpactChart = new Chart(ctx, buildBarChartConfig(rivalState));
+        }
+
+        function getGlobalAverageTemp(stateObj = gameState) {
+            let sum = 0;
+            for (let i = 1; i <= 5; i++) {
+                sum += stateObj.districts[i].temp;
+            }
+            return sum / 5.0;
+        }
+
+        function updateChart() {
+            if (!impactChart) return;
+            const avgTemp = getGlobalAverageTemp(gameState);
+            const budgetRatio = Math.min(100, Math.max(0, (gameState.budget / INITIAL_BUDGET) * 100));
+            const climateRatio = Math.min(100, Math.max(0, 100 - ((avgTemp - 32.0) / 8.0) * 100));
+            impactChart.data.datasets[0].data = [
+                gameState.reputation,
+                Math.min(100, 50 + gameState.positiveStreak * 10),
+                budgetRatio,
+                climateRatio,
+                gameState.reputation
+            ];
+            impactChart.update();
+        }
+
+        function updateRivalChart() {
+            if (!rivalImpactChart) return;
+            const avgTemp = getGlobalAverageTemp(rivalState);
+            const budgetRatio = Math.min(100, Math.max(0, (rivalState.budget / INITIAL_BUDGET) * 100));
+            const climateRatio = Math.min(100, Math.max(0, 100 - ((avgTemp - 32.0) / 8.0) * 100));
+            rivalImpactChart.data.datasets[0].data = [
+                rivalState.reputation,
+                Math.min(100, 50 + rivalState.positiveStreak * 10),
+                budgetRatio,
+                climateRatio,
+                rivalState.reputation
+            ];
+            rivalImpactChart.update();
+        }
+
+        // --- TAB NAVIGATION & MANDATE START ---
+        function startMandate() {
+            mandateStarted = true;
+            switchTab('game');
+        }
+
+        function switchTab(tab) {
+            const introView = document.getElementById('view-intro');
+            const gameView = document.getElementById('view-game');
+            const rivalView = document.getElementById('view-rival');
+
+            const introBtn = document.getElementById('nav-intro-btn');
+            const gameBtn = document.getElementById('nav-game-btn');
+            const rivalBtn = document.getElementById('nav-rival-btn');
+
+            const activeClass = "px-3 sm:px-4 py-2 rounded-xl transition-all text-pink-900 bg-white shadow-md flex items-center gap-2";
+            const inactiveClass = "px-3 sm:px-4 py-2 rounded-xl transition-all text-slate-600 hover:text-slate-900 flex items-center gap-2";
+
+            introView.classList.add('hidden');
+            gameView.classList.add('hidden');
+            rivalView.classList.add('hidden');
+
+            introBtn.className = inactiveClass;
+            gameBtn.className = inactiveClass;
+            rivalBtn.className = inactiveClass;
+
+            if (tab === 'intro') {
+                introView.classList.remove('hidden');
+                introBtn.className = activeClass;
+                // Pause timer when returning to the manual
+                pauseCountdown();
+            } else if (tab === 'game') {
+                mandateStarted = true;
+                gameView.classList.remove('hidden');
+                gameBtn.className = activeClass;
+                if (!impactChart) initChart();
+                // Start or resume timer when entering Cabina di Regia
+                resumeCountdown();
+            } else if (tab === 'rival') {
+                rivalView.classList.remove('hidden');
+                rivalBtn.className = "px-3 sm:px-4 py-2 rounded-xl transition-all text-cyan-900 bg-white shadow-md flex items-center gap-2";
+                if (!rivalImpactChart) initRivalChart();
+                if (mandateStarted) {
+                    resumeCountdown();
+                }
+                updateRivalUI();
+            }
+        }
+
+        // --- 2.5-MINUTE COUNTDOWN TIMER LOGIC (PAUSE / RESUME) ---
+        function formatTime(sec) {
+            const mins = Math.floor(sec / 60);
+            const secs = sec % 60;
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function updateTimerDisplay() {
+            const timerEl = document.getElementById('stat-timer-header');
+            const badgeEl = document.getElementById('timer-badge');
+            const iconEl = document.getElementById('timer-icon');
+            if (!timerEl || !badgeEl) return;
+
+            timerEl.innerText = formatTime(timeRemaining);
+
+            if (!isTimerRunning && !roundEnded) {
+                badgeEl.className = "flex items-center gap-2 bg-amber-50 border-2 border-amber-300 px-3 py-1.5 rounded-2xl shadow-sm transition-all";
+                timerEl.className = "font-black text-amber-800 font-heading text-base tracking-wider";
+                if (iconEl) iconEl.className = "fa-solid fa-pause text-amber-500 text-lg";
+            } else if (timeRemaining <= 15 && timeRemaining > 0) {
+                badgeEl.className = "flex items-center gap-2 bg-rose-600 border-2 border-rose-300 px-3 py-1.5 rounded-2xl shadow-md animate-pulse";
+                timerEl.className = "font-black text-white font-heading text-base tracking-wider";
+                if (iconEl) iconEl.className = "fa-solid fa-stopwatch text-white text-lg";
+            } else {
+                badgeEl.className = "flex items-center gap-2 bg-rose-50 border-2 border-rose-300 px-3 py-1.5 rounded-2xl shadow-sm transition-all";
+                timerEl.className = "font-black text-rose-700 font-heading text-base tracking-wider";
+                if (iconEl) iconEl.className = "fa-solid fa-stopwatch text-rose-500 text-lg";
+            }
+        }
+
+        function resumeCountdown() {
+            if (isTimerRunning || roundEnded) return;
+            isTimerRunning = true;
+            updateTimerDisplay();
+
+            timerInterval = setInterval(() => {
+                if (roundEnded || !isTimerRunning) {
+                    clearInterval(timerInterval);
+                    return;
+                }
+                timeRemaining -= 1;
+                if (timeRemaining <= 0) {
+                    timeRemaining = 0;
+                    isTimerRunning = false;
+                    updateTimerDisplay();
+                    clearInterval(timerInterval);
+                    openEndOfMinuteReport("⏱️ Tempo Scaduto (02:30)");
+                } else {
+                    updateTimerDisplay();
+                }
+            }, 1000);
+        }
+
+        function pauseCountdown() {
+            isTimerRunning = false;
+            clearInterval(timerInterval);
+            timerInterval = null;
+            updateTimerDisplay();
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            timeRemaining = ROUND_DURATION_SECONDS;
+            isTimerRunning = false;
+            roundEnded = false;
+            pendingOutOfMoneyReport = false;
+            updateTimerDisplay();
+        }
+
+        // --- TOP BUTTON: END GAME IMMEDIATELY & OPEN FINAL REPORT ---
+        function finishGameEarly() {
+            if (roundEnded) {
+                document.getElementById('modal-endgame-report').classList.remove('hidden');
+                return;
+            }
+            openEndOfMinuteReport("🏁 Mandato Concluso dal Sindaco");
+        }
+
+        // --- MAYOR NAME CUSTOMIZATION ---
+        function updateMayorNameFromInput(val) {
+            gameState.mayorName = val.trim() || "Sindaco Marco Rossi";
+            updateUI();
+        }
+
+        function generateRandomMayorName() {
+            const names = ["Marco Rossi", "Elena Verdi", "Giulia Bianchi", "Roberto Neri", "Sofia Contini", "Matteo Ferrari", "Chiara Romano", "Alessandro Lupo"];
+            const rand = names[Math.floor(Math.random() * names.length)];
+            const fullName = `Sindaco ${rand}`;
+            document.getElementById('intro-mayor-input').value = fullName;
+            gameState.mayorName = fullName;
+            updateUI();
+        }
+
+        function generateRandomMayorNameInModal() {
+            const names = ["Valeria Riva", "Leonardo Costa", "Serena Marchi", "Davide Galli", "Camilla Fontana", "Federico Marino"];
+            const rand = names[Math.floor(Math.random() * names.length)];
+            document.getElementById('new-mayor-input').value = `Sindaco ${rand}`;
+        }
+
+        function generateRandomMayorNameInVerdict() {
+            const names = ["Valeria Riva", "Leonardo Costa", "Serena Marchi", "Davide Galli", "Camilla Fontana", "Federico Marino"];
+            const rand = names[Math.floor(Math.random() * names.length)];
+            document.getElementById('verdict-mayor-input').value = `Sindaco ${rand}`;
+        }
+
+        // --- DISTRICT SELECTION ---
+        function selectDistrict(districtId) {
+            gameState.selectedDistrictId = districtId;
+            const dist = gameState.districts[districtId];
+
+            for (let i = 1; i <= 5; i++) {
+                const path = document.getElementById(`dist-path-${i}`);
+                if (i === districtId) {
+                    path.classList.add('active');
+                } else {
+                    path.classList.remove('active');
+                }
+            }
+
+            document.getElementById('selected-district-name-badge').innerText = `${districtId}. ${dist.name}`;
+            updateUI();
+        }
+
+        function selectRivalDistrict(districtId) {
+            rivalState.selectedDistrictId = districtId;
+            const dist = rivalState.districts[districtId];
+
+            for (let i = 1; i <= 5; i++) {
+                const path = document.getElementById(`rival-dist-path-${i}`);
+                if (path) {
+                    if (i === districtId) path.classList.add('active');
+                    else path.classList.remove('active');
+                }
+            }
+
+            document.getElementById('rival-selected-district-name-badge').innerText = `${districtId}. ${dist.name}`;
+            updateRivalUI();
+        }
+
+        function renderDistrictInterventions(districtId) {
+            const container = document.getElementById('district-interventions-list');
+            const actions = gameState.districts[districtId].actions;
+            if (actions.length === 0) {
+                container.innerHTML = `<span class="text-slate-400 italic">Nessun intervento ancora eseguito.</span>`;
+                return;
+            }
+            container.innerHTML = actions.map(act => `
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 shadow-sm text-slate-800 font-extrabold text-[11px]">
+                    <span>${act.icon}</span> ${act.name}
+                </span>
+            `).join('');
+        }
+
+        function renderRivalDistrictInterventions(districtId) {
+            const container = document.getElementById('rival-district-interventions-list');
+            const actions = rivalState.districts[districtId].actions;
+            if (actions.length === 0) {
+                container.innerHTML = `<span class="text-slate-400 italic">Nessun intervento ancora eseguito dall'AI.</span>`;
+                return;
+            }
+            container.innerHTML = actions.map(act => `
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-cyan-200 shadow-sm text-slate-800 font-extrabold text-[11px]">
+                    <span>${act.icon}</span> ${act.name}
+                </span>
+            `).join('');
+        }
+
+        // --- MODAL CONTROLS ---
+        function openActionsModal() {
+            if (roundEnded) return;
+            if (!canAffordAnyAction(gameState.budget)) {
+                roundEnded = true;
+                pauseCountdown();
+                openEndOfMinuteReport("💸 Cassa Esaurita! Fondi Insufficienti");
+                return;
+            }
+            const distName = gameState.districts[gameState.selectedDistrictId].name;
+            document.getElementById('modal-target-district').innerText = distName;
+            document.getElementById('modal-actions').classList.remove('hidden');
+        }
+
+        function closeActionsModal() {
+            document.getElementById('modal-actions').classList.add('hidden');
+        }
+
+        function closeResultModal() {
+            document.getElementById('modal-result').classList.add('hidden');
+            if (pendingOutOfMoneyReport) {
+                pendingOutOfMoneyReport = false;
+                openEndOfMinuteReport("💸 Cassa Esaurita! Fondi Insufficienti per Nuove Opere");
+            }
+        }
+
+        // --- ACTION EXECUTION LOGIC ---
+        function executeAction(actionId) {
+            if (roundEnded) return;
+            const action = ACTIONS[actionId];
+            closeActionsModal();
+
+            // Check if player cannot afford ANY action at all -> end game immediately
+            if (!canAffordAnyAction(gameState.budget)) {
+                roundEnded = true;
+                pauseCountdown();
+                openEndOfMinuteReport("💸 Cassa Esaurita! Fondi Insufficienti per Nuove Opere");
+                return;
+            }
+
+            // Check Budget for the chosen action
+            if (gameState.budget < action.cost) {
+                showInsufficientBudgetModal(action);
+                return;
+            }
+
+            // Deduct Cost (NO earnings on single actions; earnings happen ONLY with 4 positive actions in a row)
+            gameState.budget -= action.cost;
+
+            // Generate Citizen Approval Rate (%)
+            const minFav = action.baseFav[0];
+            const maxFav = action.baseFav[1];
+            const favorable = Math.floor(Math.random() * (maxFav - minFav + 1)) + minFav;
+
+            const isApproved = favorable >= 51;
+
+            // Update Selected District Temperature: starts 37-40°C, lowers by at most 5°C from initialTemp
+            const targetDistrict = gameState.districts[gameState.selectedDistrictId];
+            const minAllowedTemp = Number((targetDistrict.initialTemp - 5.0).toFixed(1));
+            const prevTemp = targetDistrict.temp;
+            targetDistrict.temp = Number(Math.min(40.0, Math.max(minAllowedTemp, targetDistrict.temp + action.tempImpact)).toFixed(1));
+            const actualTempDelta = Number((targetDistrict.temp - prevTemp).toFixed(1));
+
+            // Record action in district BEFORE checking district imbalance
+            targetDistrict.actions.push(action);
+
+            // Check if player is neglecting other districts (too many actions in one district)
+            const actionCounts = [1, 2, 3, 4, 5].map(id => gameState.districts[id].actions.length);
+            const minDistrictActions = Math.min(...actionCounts);
+            const currentDistrictActions = targetDistrict.actions.length;
+            let neglectPenalty = 0;
+
+            if (currentDistrictActions >= 3 && (currentDistrictActions - minDistrictActions) >= 2) {
+                neglectPenalty = 30;
+            }
+
+            // Reputation & Streaks logic (NO money earned per single action)
+            if (action.isPositive) {
+                gameState.positiveStreak += 1;
+                gameState.negativeStreak = 0; // reset negative streak
+                if (isApproved) gameState.reputation = Math.min(100, gameState.reputation + 4);
+            } else {
+                gameState.negativeStreak += 1; // step negative count (+1 negative)
+                gameState.positiveStreak = 0; // reset positive streak
+            }
+
+            if (!isApproved) {
+                // Lose reputation if disapproved (<51%)
+                gameState.reputation = Math.max(0, gameState.reputation - 15);
+            }
+
+            if (neglectPenalty > 0) {
+                gameState.reputation = Math.max(0, gameState.reputation - neglectPenalty);
+            }
+
+            // Update Tachometer Gauge
+            updateTachometer(favorable, isApproved);
+
+            // Check Fire Streak Bonus (ONLY way to earn money: 4 positive actions in a row -> +250.000 Gigi)
+            let bonusAwarded = false;
+            if (gameState.positiveStreak >= 4) {
+                gameState.budget += 250000;
+                gameState.positiveStreak = 0;
+                bonusAwarded = true;
+                confetti({ particleCount: 120, spread: 70, origin: { y: 0.6 } });
+                playSound('bonus');
+            } else {
+                playSound(isApproved && neglectPenalty === 0 ? 'success' : 'fail');
+            }
+
+            // Update Dashboard Displays
+            updateUI();
+
+            // Check immediate Game Over Conditions (Reputation <= 15% or Negative Streak >= 5)
+            if (gameState.reputation <= 15 || gameState.negativeStreak >= 5) {
+                roundEnded = true;
+                pauseCountdown();
+                showResultModal(action, favorable, actualTempDelta, isApproved, bonusAwarded, neglectPenalty, targetDistrict.name, false);
+                setTimeout(() => {
+                    closeResultModal();
+                    triggerGameOver(gameState.reputation <= 15 ? 
+                        "La tua reputazione è crollata sotto il 15%! Hai trascurato i quartieri o perso il sostegno dei cittadini." : 
+                        "Hai accumulato 5 azioni negative consecutive! Cittadini in protesta ed espulsione dal Municipio.");
+                }, 1200);
+                return;
+            }
+
+            // Check Out-of-Money Condition: budget == 0 or < cheapest action (25.000 Gigi)
+            const outOfMoney = !canAffordAnyAction(gameState.budget);
+            if (outOfMoney) {
+                roundEnded = true;
+                pauseCountdown();
+                pendingOutOfMoneyReport = true;
+            }
+
+            // Show Result Verdict Modal (if outOfMoney, button goes straight to Final Report)
+            showResultModal(action, favorable, actualTempDelta, isApproved, bonusAwarded, neglectPenalty, targetDistrict.name, outOfMoney);
+        }
+
+        // --- UPDATE TACHOMETER GAUGE ---
+        function updateTachometer(favPercent, isApproved) {
+            const needle = document.getElementById('gauge-needle');
+            const text = document.getElementById('gauge-percentage-text');
+            const favText = document.getElementById('fav-count-text');
+            const sfavText = document.getElementById('sfav-count-text');
+            const badge = document.getElementById('tacho-status-badge');
+
+            // Needle angle range: -90deg (0%) to +90deg (100%)
+            const angle = -90 + (favPercent / 100) * 180;
+            needle.style.transform = `rotate(${angle}deg)`;
+
+            text.innerText = `${favPercent}%`;
+            favText.innerHTML = `<i class="fa-solid fa-thumbs-up"></i> Favorevoli: ${favPercent}%`;
+            sfavText.innerHTML = `<i class="fa-solid fa-thumbs-down"></i> Sfavorevoli: ${100 - favPercent}%`;
+
+            if (isApproved) {
+                badge.className = "text-xs font-black px-3 py-1 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300 font-heading";
+                badge.innerText = "Approvata 🎉";
+            } else {
+                badge.className = "text-xs font-black px-3 py-1 rounded-xl bg-rose-100 text-rose-800 border border-rose-300 font-heading";
+                badge.innerText = "Bocciata ❌";
+            }
+        }
+
+        // --- UPDATE MAIN UI DASHBOARD ---
+        function updateUI() {
+            // Mayor Name Displays
+            document.getElementById('mayor-name-display').innerText = gameState.mayorName;
+            document.getElementById('stat-mayor-header').innerText = gameState.mayorName;
+            
+            // Budget
+            const budgetFormatted = `${gameState.budget.toLocaleString('it-IT')} Gigi`;
+            document.getElementById('stat-budget').innerText = gameState.budget.toLocaleString('it-IT');
+            document.getElementById('stat-budget-header').innerText = budgetFormatted;
+
+            // Reputation
+            document.getElementById('stat-reputation').innerText = `${gameState.reputation}%`;
+
+            // Global Average Temperature
+            const avgTemp = getGlobalAverageTemp(gameState);
+            document.getElementById('stat-global-temp').innerText = `${avgTemp.toFixed(1)}°C`;
+
+            // District Temperatures & Action Counts SVG labels update
+            for (let i = 1; i <= 5; i++) {
+                const tempLabel = document.getElementById(`svg-temp-${i}`);
+                if (tempLabel) {
+                    tempLabel.textContent = `🌡️ ${gameState.districts[i].temp.toFixed(1)}°C`;
+                }
+                const countLabel = document.getElementById(`svg-count-${i}`);
+                if (countLabel) {
+                    countLabel.textContent = `Opere: ${gameState.districts[i].actions.length}`;
+                }
+            }
+
+            // Dedicated Selected District Thermometer Widget
+            const currentDistrict = gameState.districts[gameState.selectedDistrictId];
+            document.getElementById('selected-district-actions-count').innerText = `Azioni fatte: ${currentDistrict.actions.length}`;
+            const distTemp = currentDistrict.temp;
+            const minDistrictTemp = (currentDistrict.initialTemp - 5.0).toFixed(1);
+            document.getElementById('district-temp-header').innerText = `${distTemp.toFixed(1)}°C`;
+            document.getElementById('district-temp-range').innerText = `(Min ${minDistrictTemp}° - Max 40°)`;
+
+            // Thermometer Mercury height % on [32.0°C .. 40.0°C] range
+            const mercuryPercent = Math.min(100, Math.max(10, ((distTemp - 32.0) / 8.0) * 100));
+            const mercuryBar = document.getElementById('district-mercury-bar');
+            mercuryBar.style.height = `${mercuryPercent}%`;
+
+            if (distTemp <= currentDistrict.initialTemp - 3.5) {
+                mercuryBar.className = "mercury-bar w-full bg-emerald-500 rounded-b-full";
+            } else if (distTemp <= currentDistrict.initialTemp - 1.5) {
+                mercuryBar.className = "mercury-bar w-full bg-amber-500 rounded-b-full";
+            } else {
+                mercuryBar.className = "mercury-bar w-full bg-rose-600 rounded-b-full";
+            }
+
+            // Fire Streak Counter & Progress Bar
+            document.getElementById('fire-count').innerText = gameState.positiveStreak;
+            document.getElementById('fire-progress').style.width = `${Math.min(100, (gameState.positiveStreak / 4) * 100)}%`;
+            const fireBox = document.getElementById('fire-icon-box');
+            if (gameState.positiveStreak > 0) fireBox.classList.add('animate-fire');
+            else fireBox.classList.remove('animate-fire');
+
+            // Skull Streak Counter & Progress Bar
+            document.getElementById('skull-count').innerText = gameState.negativeStreak > 0 ? `- ${gameState.negativeStreak}` : "0";
+            document.getElementById('skull-progress').style.width = `${Math.min(100, (gameState.negativeStreak / 5) * 100)}%`;
+            const skullBox = document.getElementById('skull-icon-box');
+            if (gameState.negativeStreak > 0) skullBox.classList.add('animate-skull');
+            else skullBox.classList.remove('animate-skull');
+
+            // Refresh Bar Chart & Interventions list
+            updateChart();
+            renderDistrictInterventions(gameState.selectedDistrictId);
+        }
+
+        // --- VIRTUAL RIVAL CITY ENGINE (SINDACO GIOVANNI - MAKES NEGATIVE MISTAKES MORE OFTEN) ---
+        function executeVirtualMayorTurn() {
+            if (roundEnded || !isTimerRunning) return;
+
+            // Pick affordable actions
+            const affordableActions = Object.values(ACTIONS).filter(a => a.cost <= rivalState.budget);
+            
+            // If virtual mayor runs out of funds, reset with 450.000 Gigi
+            if (affordableActions.length === 0) {
+                resetVirtualMayor("💸 Cassa esaurita! Nuovo bilancio di 450.000 Gigi per Sindaco Giovanni");
+                return;
+            }
+
+            // Rival AI makes negative/polluting mistakes much more frequently (~62% negative, ~38% positive)
+            const greenActions = affordableActions.filter(a => a.isPositive);
+            const greyActions = affordableActions.filter(a => !a.isPositive);
+            let chosenAction;
+            if (greyActions.length > 0 && (Math.random() < 0.62 || greenActions.length === 0)) {
+                chosenAction = greyActions[Math.floor(Math.random() * greyActions.length)];
+            } else {
+                chosenAction = affordableActions[Math.floor(Math.random() * affordableActions.length)];
+            }
+
+            // Choose district
+            let chosenDistId = Math.floor(Math.random() * 5) + 1;
+            if (chosenAction.isPositive) {
+                const coolable = [1, 2, 3, 4, 5].filter(id => {
+                    const d = rivalState.districts[id];
+                    return d.temp > (d.initialTemp - 5.0 + 0.1);
+                });
+                if (coolable.length > 0) {
+                    coolable.sort((a, b) => rivalState.districts[b].temp - rivalState.districts[a].temp);
+                    chosenDistId = coolable[0];
+                }
+            }
+
+            // Deduct cost (NO single-action money gain; earns ONLY on 4 positive actions in a row)
+            rivalState.budget -= chosenAction.cost;
+
+            // Approval vote
+            const minFav = chosenAction.baseFav[0];
+            const maxFav = chosenAction.baseFav[1];
+            const favorable = Math.floor(Math.random() * (maxFav - minFav + 1)) + minFav;
+            const isApproved = favorable >= 51;
+
+            // Update Rival District Temp
+            const targetDistrict = rivalState.districts[chosenDistId];
+            const minAllowedTemp = Number((targetDistrict.initialTemp - 5.0).toFixed(1));
+            targetDistrict.temp = Number(Math.min(40.0, Math.max(minAllowedTemp, targetDistrict.temp + chosenAction.tempImpact)).toFixed(1));
+
+            // Streaks & Reputation
+            if (chosenAction.isPositive) {
+                rivalState.positiveStreak += 1;
+                rivalState.negativeStreak = 0;
+                if (isApproved) rivalState.reputation = Math.min(100, rivalState.reputation + 4);
+            } else {
+                rivalState.negativeStreak += 1;
+                rivalState.positiveStreak = 0;
+            }
+
+            if (!isApproved) {
+                rivalState.reputation = Math.max(0, rivalState.reputation - 15);
+            }
+
+            // Bonus ONLY on 4 positive actions in a row
+            let bonusText = "";
+            if (rivalState.positiveStreak >= 4) {
+                rivalState.budget += 250000;
+                rivalState.positiveStreak = 0;
+                bonusText = " (+250k Bonus Combo!)";
+            }
+
+            targetDistrict.actions.push(chosenAction);
+            rivalState.selectedDistrictId = chosenDistId;
+            rivalState.lastMoveSummary = `${chosenAction.icon} ${chosenAction.name} in ${targetDistrict.name} (${favorable}% voti)${bonusText}`;
+
+            // Update rival tachometer
+            updateRivalTachometer(favorable, isApproved);
+
+            // Check AI Game Over -> auto-reset Sindaco Giovanni
+            if (rivalState.reputation <= 15 || rivalState.negativeStreak >= 5) {
+                resetVirtualMayor("💀 Sfiducia nella Città Rivale per troppi errori! Sindaco Giovanni riparte da 450.000 Gigi");
+                return;
+            }
+
+            // Highlight the district the AI just acted on
+            selectRivalDistrict(chosenDistId);
+        }
+
+        function resetVirtualMayor(bannerMsg) {
+            rivalIndex = (rivalIndex + 1) % RIVAL_NAMES.length;
+            rivalState = {
+                mayorName: RIVAL_NAMES[rivalIndex],
+                budget: INITIAL_BUDGET,
+                reputation: 85,
+                positiveStreak: 0,
+                negativeStreak: 0,
+                selectedDistrictId: 1,
+                lastMoveSummary: bannerMsg,
+                districts: createInitialDistricts()
+            };
+            selectRivalDistrict(1);
+        }
+
+        function updateRivalTachometer(favPercent, isApproved) {
+            const needle = document.getElementById('rival-gauge-needle');
+            const text = document.getElementById('rival-gauge-percentage-text');
+            const favText = document.getElementById('rival-fav-count-text');
+            const sfavText = document.getElementById('rival-sfav-count-text');
+            const badge = document.getElementById('rival-tacho-status-badge');
+
+            const angle = -90 + (favPercent / 100) * 180;
+            needle.style.transform = `rotate(${angle}deg)`;
+
+            text.innerText = `${favPercent}%`;
+            favText.innerHTML = `<i class="fa-solid fa-thumbs-up"></i> Favorevoli: ${favPercent}%`;
+            sfavText.innerHTML = `<i class="fa-solid fa-thumbs-down"></i> Sfavorevoli: ${100 - favPercent}%`;
+
+            if (isApproved) {
+                badge.className = "text-xs font-black px-3 py-1 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300 font-heading";
+                badge.innerText = "Approvata 🎉";
+            } else {
+                badge.className = "text-xs font-black px-3 py-1 rounded-xl bg-rose-100 text-rose-800 border border-rose-300 font-heading";
+                badge.innerText = "Bocciata ❌";
+            }
+        }
+
+        function updateRivalUI() {
+            document.getElementById('rival-mayor-name-display').innerText = rivalState.mayorName;
+            document.getElementById('rival-last-move-tag').innerText = rivalState.lastMoveSummary;
+            document.getElementById('rival-stat-budget').innerText = rivalState.budget.toLocaleString('it-IT');
+            document.getElementById('rival-stat-reputation').innerText = `${rivalState.reputation}%`;
+
+            const avgTemp = getGlobalAverageTemp(rivalState);
+            document.getElementById('rival-stat-global-temp').innerText = `${avgTemp.toFixed(1)}°C`;
+
+            for (let i = 1; i <= 5; i++) {
+                const tempLabel = document.getElementById(`rival-svg-temp-${i}`);
+                if (tempLabel) {
+                    tempLabel.textContent = `🌡️ ${rivalState.districts[i].temp.toFixed(1)}°C`;
+                }
+            }
+
+            const currentDistrict = rivalState.districts[rivalState.selectedDistrictId];
+            const distTemp = currentDistrict.temp;
+            const minDistrictTemp = (currentDistrict.initialTemp - 5.0).toFixed(1);
+            document.getElementById('rival-district-temp-header').innerText = `${distTemp.toFixed(1)}°C`;
+            document.getElementById('rival-district-temp-range').innerText = `(Min ${minDistrictTemp}° - Max 40°)`;
+
+            const mercuryPercent = Math.min(100, Math.max(10, ((distTemp - 32.0) / 8.0) * 100));
+            const mercuryBar = document.getElementById('rival-district-mercury-bar');
+            mercuryBar.style.height = `${mercuryPercent}%`;
+
+            if (distTemp <= currentDistrict.initialTemp - 3.5) {
+                mercuryBar.className = "mercury-bar w-full bg-emerald-500 rounded-b-full";
+            } else if (distTemp <= currentDistrict.initialTemp - 1.5) {
+                mercuryBar.className = "mercury-bar w-full bg-amber-500 rounded-b-full";
+            } else {
+                mercuryBar.className = "mercury-bar w-full bg-rose-600 rounded-b-full";
+            }
+
+            document.getElementById('rival-fire-count').innerText = rivalState.positiveStreak;
+            document.getElementById('rival-fire-progress').style.width = `${Math.min(100, (rivalState.positiveStreak / 4) * 100)}%`;
+            const rivalFireBox = document.getElementById('rival-fire-icon-box');
+            if (rivalState.positiveStreak > 0) rivalFireBox.classList.add('animate-fire');
+            else rivalFireBox.classList.remove('animate-fire');
+
+            document.getElementById('rival-skull-count').innerText = rivalState.negativeStreak > 0 ? `- ${rivalState.negativeStreak}` : "0";
+            document.getElementById('rival-skull-progress').style.width = `${Math.min(100, (rivalState.negativeStreak / 5) * 100)}%`;
+            const rivalSkullBox = document.getElementById('rival-skull-icon-box');
+            if (rivalState.negativeStreak > 0) rivalSkullBox.classList.add('animate-skull');
+            else rivalSkullBox.classList.remove('animate-skull');
+
+            updateRivalChart();
+            renderRivalDistrictInterventions(rivalState.selectedDistrictId);
+        }
+
+        function showInsufficientBudgetModal(action) {
+            const modal = document.getElementById('modal-result');
+            const iconContainer = document.getElementById('res-icon-container');
+            const icon = document.getElementById('res-icon');
+            const badge = document.getElementById('res-badge');
+            const title = document.getElementById('res-title');
+            const desc = document.getElementById('res-desc');
+            const closeBtn = modal.querySelector('button');
+
+            iconContainer.className = "w-20 h-20 mx-auto rounded-3xl bg-amber-500 text-white flex items-center justify-center text-4xl shadow-lg border-2 border-white";
+            icon.className = "fa-solid fa-coins";
+            badge.className = "text-xs font-black px-3 py-1 rounded-full bg-amber-100 text-amber-800 uppercase tracking-wider font-heading";
+            badge.innerText = "Fondi Insufficienti per Quest'Opera!";
+            title.innerText = action.name;
+            desc.innerText = `Servono ${action.cost.toLocaleString('it-IT')} Gigi, ma in cassa hai ${gameState.budget.toLocaleString('it-IT')} Gigi. Scegli un'opera più economica!`;
+
+            document.getElementById('res-fav-percent').innerText = "-- %";
+            document.getElementById('res-temp-change').className = "font-black text-slate-500 font-heading";
+            document.getElementById('res-temp-change').innerText = "0.0 °C";
+            document.getElementById('res-money-change').className = "font-black text-rose-600 font-heading";
+            document.getElementById('res-money-change').innerText = "0 Gigi";
+
+            closeBtn.innerText = "Scegli un'Altra Opera 🔄";
+            modal.classList.remove('hidden');
+        }
+
+        // --- SHOW RESULT MODAL ---
+        function showResultModal(action, favPercent, tempDelta, isApproved, bonusAwarded, neglectPenalty, districtName, outOfMoney = false) {
+            const modal = document.getElementById('modal-result');
+            const iconContainer = document.getElementById('res-icon-container');
+            const icon = document.getElementById('res-icon');
+            const badge = document.getElementById('res-badge');
+            const title = document.getElementById('res-title');
+            const desc = document.getElementById('res-desc');
+            const closeBtn = modal.querySelector('button');
+
+            const favPercentText = document.getElementById('res-fav-percent');
+            const tempChangeText = document.getElementById('res-temp-change');
+            const moneyChangeText = document.getElementById('res-money-change');
+
+            favPercentText.innerText = `${favPercent}%`;
+
+            if (tempDelta < 0) {
+                tempChangeText.className = "font-black text-emerald-600 font-heading";
+                tempChangeText.innerText = `${tempDelta.toFixed(1)} °C 🍃`;
+            } else if (tempDelta === 0) {
+                tempChangeText.className = "font-black text-slate-600 font-heading";
+                tempChangeText.innerText = `0.0 °C (Limite -5° raggiunto)`;
+            } else {
+                tempChangeText.className = "font-black text-rose-600 font-heading";
+                tempChangeText.innerText = `+${tempDelta.toFixed(1)} °C 🔥`;
+            }
+
+            if (bonusAwarded) {
+                moneyChangeText.className = "font-black text-emerald-600 font-heading";
+                moneyChangeText.innerText = `-${action.cost.toLocaleString('it-IT')} + 250.000 Bonus Gigi 🎉`;
+            } else {
+                moneyChangeText.className = "font-black text-amber-600 font-heading";
+                moneyChangeText.innerText = `-${action.cost.toLocaleString('it-IT')} Gigi`;
+            }
+
+            const neglectMsg = neglectPenalty > 0
+                ? ` ⚠️ Attenzione: stai facendo troppe azioni solo su ${districtName} trascurando gli altri quartieri (-${neglectPenalty}% popolarità)!`
+                : "";
+
+            const outOfMoneyMsg = outOfMoney
+                ? ` 💸 I Gigi in cassa (${gameState.budget.toLocaleString('it-IT')}) non bastano più per nessun'altra opera: il mandato si conclude ora!`
+                : "";
+
+            if (isApproved && neglectPenalty === 0) {
+                iconContainer.className = "w-20 h-20 mx-auto rounded-3xl bg-emerald-500 text-white flex items-center justify-center text-4xl shadow-lg border-2 border-white";
+                icon.className = "fa-solid fa-circle-check";
+                badge.className = "text-xs font-black px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 uppercase tracking-wider font-heading";
+                badge.innerText = bonusAwarded ? "Combo 4/4 +250.000 Gigi! 💰" : "Approvata dalla Maggioranza! 🎉";
+                title.innerText = action.name;
+                desc.innerText = (bonusAwarded ? 
+                    "🔥 SUPER COMBO VERDE! Hai completato 4 azioni positive di fila e incassato +250.000 Gigi!" : 
+                    "La maggioranza dei cittadini festeggia l'inizio dei lavori!") + outOfMoneyMsg;
+            } else if (neglectPenalty > 0) {
+                iconContainer.className = "w-20 h-20 mx-auto rounded-3xl bg-amber-500 text-white flex items-center justify-center text-4xl shadow-lg border-2 border-white";
+                icon.className = "fa-solid fa-scale-unbalanced";
+                badge.className = "text-xs font-black px-3 py-1 rounded-full bg-amber-100 text-amber-800 uppercase tracking-wider font-heading";
+                badge.innerText = `Squilibrio Quartieri (-${neglectPenalty}% Popolarità)`;
+                title.innerText = action.name;
+                desc.innerText = (bonusAwarded ? "🔥 Hai vinto +250.000 Gigi per 4 azioni positive di fila, ma" : "I cittadini degli altri quartieri protestano perché") + neglectMsg + outOfMoneyMsg;
+            } else {
+                iconContainer.className = "w-20 h-20 mx-auto rounded-3xl bg-rose-500 text-white flex items-center justify-center text-4xl shadow-lg border-2 border-white";
+                icon.className = "fa-solid fa-triangle-exclamation";
+                badge.className = "text-xs font-black px-3 py-1 rounded-full bg-rose-100 text-rose-800 uppercase tracking-wider font-heading";
+                badge.innerText = "Opera Bocciata dai Cittadini!";
+                title.innerText = action.name;
+                desc.innerText = "Meno del 51% ha sostenuto l'iniziativa. La tua reputazione soffre una bastonata!" + outOfMoneyMsg;
+            }
+
+            if (outOfMoney) {
+                closeBtn.innerText = "Vai al Resoconto Finale 📊";
+            } else {
+                closeBtn.innerText = "Continua il Mandato 🚀";
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        // --- GAME OVER & RESTART WITH NEW MAYOR ---
+        function triggerGameOver(reasonText) {
+            document.getElementById('gameover-reason').innerText = reasonText;
+            document.getElementById('modal-gameover').classList.remove('hidden');
+        }
+
+        function restartGameWithNewMayor() {
+            const newMayorName = document.getElementById('new-mayor-input').value.trim() || "Sindaco Mario Rossi";
+            
+            // Reset state to 450.000 Gigi
+            gameState = {
+                mayorName: newMayorName,
+                budget: INITIAL_BUDGET,
+                reputation: 85,
+                positiveStreak: 0,
+                negativeStreak: 0,
+                selectedDistrictId: 1,
+                districts: createInitialDistricts()
+            };
+
+            rivalState = {
+                mayorName: RIVAL_NAMES[rivalIndex],
+                budget: INITIAL_BUDGET,
+                reputation: 85,
+                positiveStreak: 0,
+                negativeStreak: 0,
+                selectedDistrictId: 1,
+                lastMoveSummary: "⚡ Sindaco Giovanni pronto a governare la Città Rivale...",
+                districts: createInitialDistricts()
+            };
+
+            document.getElementById('intro-mayor-input').value = newMayorName;
+            document.getElementById('modal-gameover').classList.add('hidden');
+            resetTimer();
+            if (mandateStarted) {
+                resumeCountdown();
+            }
+            selectDistrict(1);
+            updateUI();
+            selectRivalDistrict(1);
+            updateRivalUI();
+        }
+
+        // --- END OF MANDATE REPORT & PEOPLE'S VERDICT ---
+        function collectAllDistrictActions(stateObj) {
+            const list = [];
+            for (let i = 1; i <= 5; i++) {
+                const dist = stateObj.districts[i];
+                dist.actions.forEach(act => {
+                    list.push({ ...act, districtName: dist.name });
+                });
+            }
+            return list;
+        }
+
+        function calculateCityScore(stateObj, actionsList) {
+            const avgTemp = getGlobalAverageTemp(stateObj);
+            const initialAvgTemp = 38.2; // average of [38.5, 37.2, 39.8, 38.0, 37.5]
+            const tempCoolingBonus = Math.round((initialAvgTemp - avgTemp) * 25);
+            const greenCount = actionsList.filter(a => a.isPositive).length;
+            const greyCount = actionsList.filter(a => !a.isPositive).length;
+            const actionScore = (greenCount * 20) - (greyCount * 25);
+            const budgetScore = Math.round(stateObj.budget / 20000);
+            return Math.max(0, stateObj.reputation + tempCoolingBonus + actionScore + budgetScore);
+        }
+
+        function openEndOfMinuteReport(reasonBadgeText = "⏱️ Tempo Scaduto (02:30)") {
+            roundEnded = true;
+            pauseCountdown();
+            closeActionsModal();
+            closeResultModal();
+
+            const badgeEl = document.getElementById('report-end-reason-badge');
+            if (badgeEl) {
+                badgeEl.innerText = reasonBadgeText;
+            }
+
+            const playerActions = collectAllDistrictActions(gameState);
+            const rivalActions = collectAllDistrictActions(rivalState);
+
+            const playerAvgTemp = getGlobalAverageTemp(gameState);
+            const rivalAvgTemp = getGlobalAverageTemp(rivalState);
+
+            const playerScore = calculateCityScore(gameState, playerActions);
+            const rivalScore = calculateCityScore(rivalState, rivalActions);
+
+            // Populate Player Card
+            document.getElementById('rep-player-name').innerText = gameState.mayorName;
+            document.getElementById('rep-player-score').innerText = `Punti: ${playerScore}`;
+            document.getElementById('rep-player-rep').innerText = `${gameState.reputation}%`;
+            document.getElementById('rep-player-temp').innerText = `${playerAvgTemp.toFixed(1)}°C`;
+            document.getElementById('rep-player-budget').innerText = gameState.budget.toLocaleString('it-IT');
+            document.getElementById('rep-player-act-count').innerText = playerActions.length;
+
+            const playerListEl = document.getElementById('rep-player-actions-list');
+            if (playerActions.length === 0) {
+                playerListEl.innerHTML = `<span class="text-rose-500 font-bold">Nessuna azione svolta durante tutto il mandato!</span>`;
+            } else {
+                playerListEl.innerHTML = playerActions.map(a => `
+                    <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border font-extrabold text-[11px] ${a.isPositive ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'}">
+                        <span>${a.icon}</span> ${a.name} <span class="opacity-60">(${a.districtName})</span>
+                    </span>
+                `).join('');
+            }
+
+            // Populate Rival Card
+            document.getElementById('rep-rival-name').innerText = rivalState.mayorName;
+            document.getElementById('rep-rival-score').innerText = `Punti: ${rivalScore}`;
+            document.getElementById('rep-rival-rep').innerText = `${rivalState.reputation}%`;
+            document.getElementById('rep-rival-temp').innerText = `${rivalAvgTemp.toFixed(1)}°C`;
+            document.getElementById('rep-rival-budget').innerText = rivalState.budget.toLocaleString('it-IT');
+            document.getElementById('rep-rival-act-count').innerText = rivalActions.length;
+
+            const rivalListEl = document.getElementById('rep-rival-actions-list');
+            if (rivalActions.length === 0) {
+                rivalListEl.innerHTML = `<span class="text-slate-400 italic">Nessuna attività compiuta dall'AI.</span>`;
+            } else {
+                rivalListEl.innerHTML = rivalActions.map(a => `
+                    <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border font-extrabold text-[11px] ${a.isPositive ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'}">
+                        <span>${a.icon}</span> ${a.name} <span class="opacity-60">(${a.districtName})</span>
+                    </span>
+                `).join('');
+            }
+
+            // People's Choice: Keep Mayor vs Burn at the Stake
+            const playerGreenCount = playerActions.filter(a => a.isPositive).length;
+            const playerGreyCount = playerActions.filter(a => !a.isPositive).length;
+            const keepMayor = playerActions.length > 0 &&
+                              gameState.reputation >= 55 &&
+                              playerGreenCount >= playerGreyCount &&
+                              playerScore >= (rivalScore - 15);
+
+            lastVerdictKeepMayor = keepMayor;
+
+            const verdictBox = document.getElementById('verdict-box');
+            const verdictEmoji = document.getElementById('verdict-emoji');
+            const angryMobScene = document.getElementById('angry-mob-scene');
+            const verdictPill = document.getElementById('verdict-pill');
+            const verdictTitle = document.getElementById('verdict-title');
+            const verdictDesc = document.getElementById('verdict-description');
+            const newMayorBox = document.getElementById('verdict-new-mayor-box');
+            const verdictBtn = document.getElementById('verdict-action-btn');
+            const verdictBtnText = document.getElementById('verdict-btn-text');
+
+            if (keepMayor) {
+                verdictBox.className = "rounded-3xl p-5 sm:p-6 text-center space-y-3 border-4 border-emerald-300 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-600 text-white shadow-xl";
+                verdictEmoji.classList.remove('hidden');
+                verdictEmoji.innerText = "👑🎉";
+                angryMobScene.classList.add('hidden');
+                verdictPill.className = "inline-block text-xs font-black uppercase px-3 py-1 rounded-full tracking-wider bg-yellow-300 text-emerald-950";
+                verdictPill.innerText = "Verdetto del Popolo: RICONFERMATO!";
+                verdictTitle.innerText = `IL POPOLO TI TIENE COME SINDACO!`;
+                verdictDesc.innerText = `Ottimo lavoro ${gameState.mayorName}! Hai realizzato ${playerGreenCount} interventi ecologici (${playerScore} punti contro i ${rivalScore} punti di ${rivalState.mayorName}). La piazza ti acclama!`;
+                newMayorBox.classList.add('hidden');
+                verdictBtn.className = "px-8 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-black text-base shadow-xl transition-all font-heading flex items-center gap-2";
+                verdictBtnText.innerText = "Continua il Mandato per Altri 2 Minuti e Mezzo! 🚀";
+
+                confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } });
+                playSound('bonus');
+            } else {
+                verdictBox.className = "rounded-3xl p-5 sm:p-6 text-center space-y-3 border-4 border-amber-300 bg-gradient-to-r from-rose-700 via-red-600 to-orange-600 text-white shadow-xl";
+                verdictEmoji.classList.add('hidden');
+                angryMobScene.classList.remove('hidden');
+                const mobSvg = document.getElementById('angry-mob-svg');
+                if (mobSvg) {
+                    const clonedSvg = mobSvg.cloneNode(true);
+                    mobSvg.parentNode.replaceChild(clonedSvg, mobSvg);
+                }
+                verdictPill.className = "inline-block text-xs font-black uppercase px-3 py-1 rounded-full tracking-wider bg-amber-300 text-rose-950";
+                verdictPill.innerText = "Verdetto del Popolo: AL ROGO!";
+                verdictTitle.innerText = `IL POPOLO TI BRUCIA AL ROGO IN PIAZZA!`;
+                const reasonDetail = playerActions.length === 0
+                    ? "Non hai compiuto nemmeno un'azione mentre la città ribolliva!"
+                    : `Il confronto con ${rivalState.mayorName} (${rivalScore} pt vs tuoi ${playerScore} pt) e le tue scelte hanno scatenato l'ira dei cittadini!`;
+                verdictDesc.innerText = `${reasonDetail} La folla ha acceso le torce e imbracciato i forconi: serve subito un nuovo Sindaco!`;
+                newMayorBox.classList.remove('hidden');
+                generateRandomMayorNameInVerdict();
+                verdictBtn.className = "px-8 py-3.5 rounded-2xl bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-700 hover:to-orange-700 text-white font-black text-base shadow-xl transition-all font-heading flex items-center gap-2";
+                verdictBtnText.innerText = "Eleggi il Nuovo Sindaco e Riparti (02:30)";
+
+                playSound('fail');
+            }
+
+            document.getElementById('modal-endgame-report').classList.remove('hidden');
+        }
+
+        function handlePostVerdictRestart() {
+            document.getElementById('modal-endgame-report').classList.add('hidden');
+
+            if (lastVerdictKeepMayor) {
+                // Keep the same mayor and start a fresh 2.5-minute challenge with 450.000 Gigi
+                gameState = {
+                    mayorName: gameState.mayorName,
+                    budget: INITIAL_BUDGET,
+                    reputation: Math.min(100, gameState.reputation + 5),
+                    positiveStreak: 0,
+                    negativeStreak: 0,
+                    selectedDistrictId: 1,
+                    districts: createInitialDistricts()
+                };
+            } else {
+                // Burned at the stake -> New mayor identity
+                const successorName = document.getElementById('verdict-mayor-input').value.trim() || "Sindaca Elena Verdi";
+                gameState = {
+                    mayorName: successorName,
+                    budget: INITIAL_BUDGET,
+                    reputation: 85,
+                    positiveStreak: 0,
+                    negativeStreak: 0,
+                    selectedDistrictId: 1,
+                    districts: createInitialDistricts()
+                };
+                document.getElementById('intro-mayor-input').value = successorName;
+            }
+
+            // Reset Rival City (Sindaco Giovanni) for the new 2.5-minute round with 450.000 Gigi
+            rivalIndex = (rivalIndex + 1) % RIVAL_NAMES.length;
+            rivalState = {
+                mayorName: RIVAL_NAMES[rivalIndex],
+                budget: INITIAL_BUDGET,
+                reputation: 85,
+                positiveStreak: 0,
+                negativeStreak: 0,
+                selectedDistrictId: 1,
+                lastMoveSummary: "⚡ Nuovo round avviato per Sindaco Giovanni!",
+                districts: createInitialDistricts()
+            };
+
+            mandateStarted = false;
+            resetTimer();
+            switchTab('intro');
+            selectDistrict(1);
+            updateUI();
+            selectRivalDistrict(1);
+            updateRivalUI();
+        }
+
+        // --- INITIALIZATION ---
+        window.onload = function() {
+            // Timer starts paused on Manuale Segreto until user clicks "Inizia il Mandato" or "Cabina di Regia"
+            updateTimerDisplay();
+            selectDistrict(1);
+            updateUI();
+            selectRivalDistrict(1);
+            updateRivalUI();
+
+            // Virtual Mayor automatically takes a turn every 6.5 seconds while timer is active
+            setInterval(() => {
+                executeVirtualMayorTurn();
+            }, 6500);
+        };
+    </script>
+</body>
+</html>

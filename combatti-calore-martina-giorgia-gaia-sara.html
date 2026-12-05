@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Missione Città Fresca — Piano Regolatore & Depaving</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Fraunces (Editoriale), Plus Jakarta Sans (UI), JetBrains Mono (Dati) -->
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --paper-bg: #F4F1EA;
+            --paper-card: #FAF8F3;
+            --forest-ink: #163026;
+            --terracotta: #C8553D;
+            --botanical: #246A4E;
+            --brass: #B8860B;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--paper-bg);
+            color: var(--forest-ink);
+            /* Griglia cartografica millimetrata sottile */
+            background-image: 
+                linear-gradient(to right, rgba(22, 48, 38, 0.045) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(22, 48, 38, 0.045) 1px, transparent 1px);
+            background-size: 28px 28px;
+            user-select: none;
+        }
+
+        .font-editorial {
+            font-family: 'Fraunces', serif;
+        }
+
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Isolato urbano asfaltato (stato caldo) */
+        .urban-block-hot {
+            background-color: #EAE4D7;
+            background-image: repeating-linear-gradient(
+                -45deg,
+                rgba(200, 85, 61, 0.06),
+                rgba(200, 85, 61, 0.06) 8px,
+                transparent 8px,
+                transparent 16px
+            );
+            border: 1.5px solid #D3C9B6;
+            box-shadow: 0 3px 0 #D3C9B6;
+            transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .urban-block-hot:hover:not(.block-disabled) {
+            border-color: #C8553D;
+            box-shadow: 0 6px 14px -4px rgba(200, 85, 61, 0.25), 0 3px 0 #C8553D;
+            transform: translateY(-2px);
+        }
+
+        /* Isolato urbano depavimentato (stato parco verde) */
+        .urban-block-green {
+            background: linear-gradient(155deg, #E2F1E8 0%, #CBE5D6 100%);
+            border: 2px solid #246A4E;
+            box-shadow: 0 4px 0 #1B513B, 0 10px 20px -6px rgba(36, 106, 78, 0.25);
+            animation: parkSprout 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        @keyframes parkSprout {
+            0% { transform: scale(0.97); }
+            55% { transform: scale(1.015); }
+            100% { transform: scale(1); }
+        }
+
+        /* Sfondo topografico della mappa con arterie stradali */
+        .city-blueprint-canvas {
+            background-color: #E5DFD2;
+            background-image:
+                /* Viale centrale orizzontale */
+                linear-gradient(to bottom, transparent 48.5%, #CFC7B6 48.5%, #CFC7B6 51.5%, transparent 51.5%),
+                /* Viale centrale verticale */
+                linear-gradient(to right, transparent 49%, #CFC7B6 49%, #CFC7B6 51%, transparent 51%);
+            position: relative;
+        }
+
+        .mercury-horizontal {
+            transition: width 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.4s ease;
+        }
+
+        .wellbeing-horizontal {
+            transition: width 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.4s ease;
+        }
+
+        /* Timbro ufficiale dossier */
+        .official-stamp {
+            border: 2.5px solid #C8553D;
+            color: #C8553D;
+            transform: rotate(-4deg);
+            letter-spacing: 0.12em;
+        }
+
+        .modal-backdrop {
+            backdrop-filter: blur(6px);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between overflow-x-hidden">
+
+    <!-- INTESTAZIONE EDITORIALE / TESTATA PIANO REGOLATORE -->
+    <header class="w-full bg-[#FAF8F3]/95 border-b-2 border-[#163026]/15 py-3.5 px-4 md:px-8 sticky top-0 z-30 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+            <!-- Stemma & Titolo -->
+            <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-[#163026] text-[#F4F1EA] flex items-center justify-center shadow-md shrink-0">
+                    <i class="fa-solid fa-compass-drafting text-xl text-amber-300"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2.5">
+                        <span class="font-mono-tech text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded bg-[#C8553D]/15 text-[#C8553D] border border-[#C8553D]/30">
+                            Piano Emergenza Caldo
+                        </span>
+                        <span class="hidden md:inline font-mono-tech text-[11px] text-[#163026]/60">
+                            SCALA 1:2500 &bull; TAVOLA URBANA
+                        </span>
+                    </div>
+                    <h1 class="font-editorial text-xl md:text-2xl font-black text-[#163026] tracking-tight leading-tight">
+                        Missione Città Fresca
+                    </h1>
+                </div>
+            </div>
+
+            <!-- Controlli Rapidi -->
+            <div class="flex items-center gap-2.5">
+                <button id="btn-open-briefing" class="px-3.5 py-2 rounded-xl bg-[#FAF8F3] hover:bg-[#EFECE4] border border-[#163026]/20 text-xs font-bold text-[#163026] flex items-center gap-2 shadow-sm transition">
+                    <i class="fa-solid fa-folder-open text-[#C8553D]"></i>
+                    <span>Dossier Sindaco</span>
+                </button>
+                <button id="btn-reset-quick" class="px-3.5 py-2 rounded-xl bg-[#FAF8F3] hover:bg-[#EFECE4] border border-[#163026]/20 text-xs font-bold text-[#163026]/80 flex items-center gap-1.5 shadow-sm transition" title="Ripristina tutti gli isolati">
+                    <i class="fa-solid fa-rotate-left text-[#246A4E]"></i>
+                    <span class="hidden sm:inline">Azzera Tavola</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- AREA DI LAVORO PRINCIPALE -->
+    <main class="max-w-7xl w-full mx-auto p-4 md:p-6 flex-grow space-y-5">
+
+        <!-- BARRA STRUMENTI SUPERIORI: BUDGET, TERMOMETRO ORIZZONTALE DI PRECISIONE & BENESSERE -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+            <!-- 1. CASSA COMUNALE / BUDGET (3 colonne) -->
+            <div class="lg:col-span-3 bg-[#FAF8F3] border-2 border-[#163026]/15 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="font-mono-tech text-[11px] font-bold uppercase tracking-wider text-[#163026]/65">
+                        Fondi Stanziati
+                    </span>
+                    <span class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-700 flex items-center justify-center text-xs">
+                        <i class="fa-solid fa-vault"></i>
+                    </span>
+                </div>
+                <div class="my-2 flex items-baseline gap-1.5">
+                    <span id="budget-display" class="font-mono-tech text-3xl md:text-4xl font-extrabold text-[#246A4E]">1.000</span>
+                    <span class="font-mono-tech text-xl font-bold text-[#246A4E]">$</span>
+                </div>
+                <div class="flex items-center justify-between pt-2 border-t border-[#163026]/10 text-xs">
+                    <span class="text-[#163026]/60 font-medium">Impegnati:</span>
+                    <span id="spent-display" class="font-mono-tech font-bold text-[#163026]">0$ / 1.000$</span>
+                </div>
+            </div>
+
+            <!-- 2. TERMOMETRO URBANO DI PRECISIONE (5 colonne) -->
+            <div class="lg:col-span-5 bg-[#FAF8F3] border-2 border-[#163026]/15 rounded-2xl p-4 shadow-sm flex flex-col justify-between space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="font-mono-tech text-[11px] font-bold uppercase tracking-wider text-[#163026]/65">
+                            Termometro Microclimatico
+                        </span>
+                        <span id="temp-status-badge" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-[#C8553D]/15 text-[#C8553D] border border-[#C8553D]/30">
+                            Caldo Critico
+                        </span>
+                    </div>
+                    <span id="temp-value-display" class="font-mono-tech text-2xl md:text-3xl font-extrabold text-[#C8553D]">
+                        42.0°C
+                    </span>
+                </div>
+
+                <!-- Barra Termometro Orizzontale con Scala 32°C -> 42°C e Soglia 34.0°C -->
+                <div class="space-y-1.5">
+                    <div class="relative w-full h-7 bg-[#E5DFD2] rounded-xl p-1 border border-[#163026]/20 overflow-visible">
+                        <!-- Fascia Target Ideale (34.0°C - 36.0°C su scala 32-42 => da 20% a 40% da sinistra) -->
+                        <div class="absolute top-0 bottom-0 bg-[#246A4E]/20 border-x-2 border-[#246A4E]/60 z-10 pointer-events-none" style="left: 20%; width: 20%;" title="Fascia Target: 34.0°C – 36.0°C"></div>
+
+                        <!-- Linea Rossa Soglia Critica 34.0°C (al 20% da sinistra) -->
+                        <div class="absolute -top-2 -bottom-2 w-0.5 bg-red-600 z-20 pointer-events-none" style="left: 20%;">
+                            <span class="absolute -top-4 -translate-x-1/2 bg-red-600 text-white font-mono-tech text-[9px] font-extrabold px-1.5 py-0.5 rounded shadow">
+                                MIN 34.0°
+                            </span>
+                        </div>
+
+                        <!-- Mercurio -->
+                        <div id="mercury-bar" class="mercury-horizontal h-full rounded-lg bg-[#C8553D]" style="width: 100%;"></div>
+                    </div>
+
+                    <!-- Tacche graduate sottostanti -->
+                    <div class="flex justify-between font-mono-tech text-[10px] font-bold text-[#163026]/60 px-0.5">
+                        <span class="text-red-700">32°</span>
+                        <span class="text-red-700 font-extrabold">34° ⚠</span>
+                        <span class="text-[#246A4E] font-extrabold">36°</span>
+                        <span>38°</span>
+                        <span>40°</span>
+                        <span class="text-[#C8553D]">42°C</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. INDICE BENESSERE CITTADINI & AZIONE (4 colonne) -->
+            <div class="lg:col-span-4 bg-[#FAF8F3] border-2 border-[#163026]/15 rounded-2xl p-4 shadow-sm flex flex-col justify-between space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="font-mono-tech text-[11px] font-bold uppercase tracking-wider text-[#163026]/65">
+                        Benessere Popolazione
+                    </span>
+                    <div class="flex items-baseline gap-1.5">
+                        <span id="wellbeing-value-display" class="font-mono-tech text-2xl font-extrabold text-[#B8860B]">20%</span>
+                        <span class="font-mono-tech text-[10px] font-bold text-[#163026]/55">/ 75% MIN</span>
+                    </div>
+                </div>
+
+                <!-- Barra Benessere con soglia 75% -->
+                <div class="relative w-full h-4 bg-[#E5DFD2] rounded-full p-0.5 border border-[#163026]/20 overflow-hidden">
+                    <div class="absolute top-0 bottom-0 w-0.5 bg-[#163026] z-20" style="left: 75%;" title="Soglia minima 75%"></div>
+                    <div id="wellbeing-bar" class="wellbeing-horizontal h-full rounded-full bg-amber-500" style="width: 20%;"></div>
+                </div>
+
+                <div class="flex items-center justify-between gap-3 pt-1">
+                    <p id="wellbeing-hint" class="text-[11px] text-[#163026]/75 leading-tight flex-1">
+                        Privilegia scuole, ospedali e piazze frequentate.
+                    </p>
+                    <button id="btn-submit-plan" class="px-4 py-2.5 rounded-xl bg-[#163026] hover:bg-[#246A4E] text-[#FAF8F3] font-bold text-xs shadow-md transition flex items-center gap-2 shrink-0 cursor-pointer">
+                        <i class="fa-solid fa-stamp text-amber-300"></i>
+                        <span>Approva Piano</span>
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- AVVISO DINAMICO (BUDGET INSUFFICIENTE) -->
+        <div id="inline-alert" class="hidden p-3.5 rounded-2xl bg-[#C8553D]/12 border-2 border-[#C8553D]/40 text-[#8F3522] text-xs md:text-sm font-bold flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <i class="fa-solid fa-circle-exclamation text-[#C8553D] text-base"></i>
+                <span id="inline-alert-text">Fondi insufficienti per questo intervento.</span>
+            </div>
+            <button id="btn-close-inline-alert" class="text-[#8F3522] hover:opacity-70 px-2">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <!-- TAVOLA TOPOGRAFICA DELLA CITTA' CON 8 ISOLATI INTERATTIVI -->
+        <section class="bg-[#FAF8F3] border-2 border-[#163026]/15 rounded-3xl p-4 md:p-6 shadow-sm space-y-4">
+            <!-- Barra intestazione mappa -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#163026]/12">
+                <div>
+                    <h2 class="font-editorial text-lg md:text-xl font-black text-[#163026] flex items-center gap-2">
+                        <i class="fa-solid fa-map text-[#246A4E]"></i> Planimetria degli Isolati Urbani
+                    </h2>
+                    <p class="text-xs text-[#163026]/70">
+                        Seleziona i lotti asfaltati da convertire in parchi alberati. Mantieni la temperatura tra <strong>34.0°C</strong> e <strong>36.0°C</strong>.
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-3 self-start sm:self-auto">
+                    <div class="flex items-center gap-1.5 text-[11px] font-semibold text-[#163026]/70">
+                        <span class="w-3 h-3 rounded-sm bg-[#EAE4D7] border border-[#C8553D] inline-block"></span> Asfalto
+                    </div>
+                    <div class="flex items-center gap-1.5 text-[11px] font-semibold text-[#163026]/70">
+                        <span class="w-3 h-3 rounded-sm bg-[#CBE5D6] border border-[#246A4E] inline-block"></span> Depavimentato
+                    </div>
+                    <span id="selected-count-display" class="font-mono-tech text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#163026] text-[#FAF8F3]">
+                        0 / 8 LOTTI
+                    </span>
+                </div>
+            </div>
+
+            <!-- Contenitore Blueprint con strade e griglia isolati -->
+            <div class="city-blueprint-canvas rounded-2xl p-3 md:p-5 border border-[#163026]/15">
+                <!-- Etichetta Asse Viario -->
+                <div class="flex justify-between items-center mb-3 px-1 font-mono-tech text-[10px] font-bold uppercase tracking-widest text-[#163026]/45">
+                    <span>NORD &bull; QUARTIERI RESIDENZIALI</span>
+                    <span>CORSO DELLE ALBERATE</span>
+                </div>
+
+                <!-- GRIGLIA 8 LOTTI -->
+                <div id="city-spots-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5 relative z-10">
+                    <!-- Popolato dinamicamente via JavaScript -->
+                </div>
+
+                <div class="flex justify-between items-center mt-3 px-1 font-mono-tech text-[10px] font-bold uppercase tracking-widest text-[#163026]/45">
+                    <span>SUD &bull; TANGENZIALE &amp; ZONA PRODUTTIVA</span>
+                    <span>SCALA METRICA URBANA</span>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER EDITORIALE -->
+    <footer class="w-full border-t border-[#163026]/12 py-3.5 px-6 text-center text-xs text-[#163026]/60 font-medium">
+        Assessorato all'Urbanistica e al Clima &bull; Piano Straordinario di Depavimentazione Urbana
+    </footer>
+
+    <!-- ==================== MODALE 1: DOSSIER UFFICIALE DEL SINDACO ==================== -->
+    <div id="modal-mayor-briefing" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#163026]/75 modal-backdrop">
+        <div class="bg-[#FAF8F3] border-2 border-[#163026] rounded-3xl p-6 md:p-8 max-w-2xl w-full shadow-2xl space-y-6 relative overflow-hidden">
+            
+            <!-- Intestazione Dossier con Timbro -->
+            <div class="flex items-start justify-between gap-4 border-b-2 border-[#163026]/15 pb-4">
+                <div class="flex items-center gap-4">
+                    <!-- Ritratto stilizzato del Sindaco in cornice editoriale -->
+                    <div class="w-20 h-20 rounded-2xl bg-[#163026] border-2 border-amber-500/70 flex items-center justify-center shrink-0 p-1.5 shadow-md">
+                        <svg viewBox="0 0 100 100" class="w-full h-full" aria-label="Ritratto del Sindaco">
+                            <circle cx="50" cy="50" r="46" fill="#244739"/>
+                            <path d="M20 92 C20 72, 80 72, 80 92 Z" fill="#11241D"/>
+                            <polygon points="42,72 58,72 50,88" fill="#FAF8F3"/>
+                            <!-- Fascia tricolore -->
+                            <path d="M32 74 L66 92 L58 92 L26 76 Z" fill="#16a34a"/>
+                            <path d="M35 73 L69 92 L65 92 L32 74 Z" fill="#ffffff"/>
+                            <path d="M38 72 L72 92 L68 92 L35 73 Z" fill="#dc2626"/>
+                            <rect x="44" y="60" width="12" height="14" rx="4" fill="#F5CBA7"/>
+                            <circle cx="50" cy="44" r="19" fill="#F5CBA7"/>
+                            <path d="M31 42 C31 24, 69 24, 69 42 C66 32, 34 32, 31 42 Z" fill="#CBD5E1"/>
+                            <rect x="37" y="40" width="10" height="7" rx="2" fill="none" stroke="#163026" stroke-width="2"/>
+                            <rect x="53" y="40" width="10" height="7" rx="2" fill="none" stroke="#163026" stroke-width="2"/>
+                            <line x1="47" y1="43" x2="53" y2="43" stroke="#163026" stroke-width="2"/>
+                            <circle cx="42" cy="43.5" r="1.5" fill="#163026"/>
+                            <circle cx="58" cy="43.5" r="1.5" fill="#163026"/>
+                            <path d="M43 52 Q50 57 57 52" fill="none" stroke="#7C2D12" stroke-width="2.2" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="font-mono-tech text-[10px] font-extrabold uppercase tracking-widest text-[#C8553D]">
+                            Gabinetto del Sindaco &bull; Mandato Diretto
+                        </span>
+                        <h2 class="font-editorial text-2xl md:text-3xl font-black text-[#163026] leading-tight mt-0.5">
+                            Salviamo la città dall'ondata di calore!
+                        </h2>
+                    </div>
+                </div>
+
+                <div class="hidden sm:block official-stamp px-2.5 py-1 rounded font-mono-tech text-[10px] font-black uppercase shrink-0">
+                    URGENTE
+                </div>
+            </div>
+
+            <!-- Messaggio del Sindaco -->
+            <p class="text-sm md:text-base text-[#163026]/85 leading-relaxed">
+                «L'asfalto rovente ha portato la città a <strong class="font-mono-tech text-[#C8553D]">42.0°C</strong>. Ti affido la direzione del piano di <strong>depaving</strong> con un budget di <strong class="font-mono-tech text-[#246A4E]">1.000$</strong>: scegli con intelligenza quali spazi trasformare in verde pubblico.»
+            </p>
+
+            <!-- 3 Vincoli Tecnici -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="bg-[#F4F1EA] border border-[#246A4E]/40 rounded-2xl p-3.5 space-y-1">
+                    <span class="font-mono-tech text-[11px] font-extrabold text-[#246A4E] uppercase block">
+                        01. Fascia Ideale
+                    </span>
+                    <p class="text-xs text-[#163026]/80 leading-relaxed">
+                        Porta la temperatura urbana tra <strong class="font-mono-tech">34.0°C</strong> e <strong class="font-mono-tech">36.0°C</strong>.
+                    </p>
+                </div>
+
+                <div class="bg-[#C8553D]/10 border border-[#C8553D]/40 rounded-2xl p-3.5 space-y-1">
+                    <span class="font-mono-tech text-[11px] font-extrabold text-[#C8553D] uppercase block">
+                        02. Limite 34.0°C
+                    </span>
+                    <p class="text-xs text-[#163026]/80 leading-relaxed">
+                        <strong>ATTENZIONE:</strong> se scendi <strong>sotto i 34.0°C</strong> perdi immediatamente!
+                    </p>
+                </div>
+
+                <div class="bg-[#F4F1EA] border border-amber-600/40 rounded-2xl p-3.5 space-y-1">
+                    <span class="font-mono-tech text-[11px] font-extrabold text-amber-800 uppercase block">
+                        03. Benessere ≥75%
+                    </span>
+                    <p class="text-xs text-[#163026]/80 leading-relaxed">
+                        Raggiungi almeno il <strong class="font-mono-tech">75%</strong> di benessere privilegiando i luoghi vissuti.
+                    </p>
+                </div>
+            </div>
+
+            <button id="btn-accept-mission" class="w-full py-4 bg-[#163026] hover:bg-[#246A4E] text-[#FAF8F3] font-bold rounded-2xl text-base shadow-lg transition flex items-center justify-center gap-2.5 cursor-pointer">
+                <i class="fa-solid fa-compass text-amber-300"></i>
+                <span>Apri la Tavola Urbanistica</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE 2: ESITO DEL PIANO REGOLATORE ==================== -->
+    <div id="modal-outcome" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#163026]/80 modal-backdrop hidden">
+        <div id="outcome-card" class="bg-[#FAF8F3] border-2 border-[#163026] rounded-3xl p-6 md:p-8 max-w-xl w-full shadow-2xl text-center space-y-5">
+            
+            <div id="outcome-icon-wrapper" class="w-18 h-18 w-20 h-20 rounded-2xl flex items-center justify-center mx-auto text-3xl border-2">
+                <i id="outcome-icon" class="fa-solid fa-award"></i>
+            </div>
+
+            <div class="space-y-2">
+                <span id="outcome-badge" class="inline-block font-mono-tech px-3 py-1 rounded-md text-[11px] font-extrabold uppercase tracking-wider">
+                    Delibera Finale
+                </span>
+                <h2 id="outcome-title" class="font-editorial text-2xl md:text-3xl font-black text-[#163026]">
+                    Città Salvata!
+                </h2>
+                <p id="outcome-reason" class="text-sm md:text-base text-[#163026]/80 leading-relaxed">
+                    Motivazione dell'esito.
+                </p>
+            </div>
+
+            <!-- Tabella Dati Finali -->
+            <div class="grid grid-cols-3 gap-2 bg-[#F4F1EA] p-4 rounded-2xl border border-[#163026]/15">
+                <div>
+                    <span class="font-mono-tech text-[10px] uppercase font-bold text-[#163026]/60 block">Temperatura</span>
+                    <span id="outcome-temp" class="font-mono-tech text-lg md:text-xl font-extrabold text-[#163026] mt-0.5 block">35.0°C</span>
+                </div>
+                <div class="border-x border-[#163026]/15">
+                    <span class="font-mono-tech text-[10px] uppercase font-bold text-[#163026]/60 block">Benessere</span>
+                    <span id="outcome-wellbeing" class="font-mono-tech text-lg md:text-xl font-extrabold text-[#163026] mt-0.5 block">82%</span>
+                </div>
+                <div>
+                    <span class="font-mono-tech text-[10px] uppercase font-bold text-[#163026]/60 block">Cassa Residua</span>
+                    <span id="outcome-budget" class="font-mono-tech text-lg md:text-xl font-extrabold text-[#163026] mt-0.5 block">150$</span>
+                </div>
+            </div>
+
+            <!-- Nota Tecnica dell'Assessorato -->
+            <div class="p-3.5 rounded-2xl bg-[#EFECE4] border border-[#163026]/15 text-xs text-[#163026]/85 text-left flex items-start gap-2.5">
+                <i class="fa-solid fa-pen-ruler text-[#246A4E] text-base mt-0.5 shrink-0"></i>
+                <p id="outcome-advice-text"></p>
+            </div>
+
+            <button id="btn-play-again" class="w-full py-4 bg-[#163026] hover:bg-[#246A4E] text-[#FAF8F3] font-bold rounded-2xl text-base transition flex items-center justify-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-rotate-right text-amber-300"></i>
+                <span>Rielabora il Piano Urbano</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== LOGICA APPLICAZIONE ==================== -->
+    <script>
+        // PARAMETRI COSTANTI DEL PIANO
+        const INITIAL_TEMP = 42.0;
+        const MIN_SAFE_TEMP = 34.0;
+        const MAX_TARGET_TEMP = 36.0;
+        const INITIAL_BUDGET = 1000;
+        const INITIAL_WELLBEING = 20;
+        const TARGET_WELLBEING = 75;
+
+        // CODICI TOPOGRAFICI FISSI DELLA GRIGLIA URBANA
+        const SECTOR_CODES = [
+            'LOTTO A1', 'LOTTO A2', 'LOTTO B1', 'LOTTO B2',
+            'LOTTO C1', 'LOTTO C2', 'LOTTO D1', 'LOTTO D2'
+        ];
+        const LAST_LAYOUT_KEY = 'missione_citta_fresca_last_layout_v2';
+
+        // DATI BASE DEGLI 8 LUOGHI URBANI
+        const BASE_CITY_SPOTS = [
+            {
+                id: 'scuole',
+                name: 'Piazzale delle Scuole',
+                category: 'Istruzione & Infanzia',
+                icon: 'fa-school',
+                cost: 200,
+                tempDrop: 1.8,
+                wellbeingGain: 22,
+                description: 'Cortile asfaltato al sole dove giocano 400 bambini. Alberi e prato proteggono i più piccoli dal calore.',
+                strategicTag: 'Alto Valore Sociale'
+            },
+            {
+                id: 'ospedale',
+                name: "Viale dell'Ospedale",
+                category: 'Salute & Fragilità',
+                icon: 'fa-hospital',
+                cost: 250,
+                tempDrop: 2.0,
+                wellbeingGain: 24,
+                description: 'Ingresso del polo sanitario frequentato da anziani e pazienti fragili durante le ore più calde.',
+                strategicTag: 'Priorità Sanitaria'
+            },
+            {
+                id: 'mercato',
+                name: 'Piazza del Mercato',
+                category: 'Aggregazione Civica',
+                icon: 'fa-store',
+                cost: 180,
+                tempDrop: 1.5,
+                wellbeingGain: 18,
+                description: 'Cuore del quartiere: alberature e suolo drenante migliorano la vivibilità quotidiana dei residenti.',
+                strategicTag: 'Alta Affluenza'
+            },
+            {
+                id: 'stazione',
+                name: 'Parcheggio Stazione',
+                category: 'Mobilità Pendolari',
+                icon: 'fa-train-subway',
+                cost: 220,
+                tempDrop: 1.7,
+                wellbeingGain: 16,
+                description: 'Piazzale attraversato ogni giorno da migliaia di pendolari e studenti a piedi.',
+                strategicTag: 'Snodo Urbano'
+            },
+            {
+                id: 'commerciale',
+                name: 'Parcheggio Centro Comm.',
+                category: 'Polo Commerciale',
+                icon: 'fa-cart-shopping',
+                cost: 200,
+                tempDrop: 2.1,
+                wellbeingGain: 10,
+                description: 'Vasta distesa scura che accumula calore, ma i visitatori restano quasi sempre in negozi climatizzati.',
+                strategicTag: 'Forte Raffreddamento'
+            },
+            {
+                id: 'ex-fabbrica',
+                name: 'Cortile Ex Fabbrica',
+                category: 'Rigenerazione Quartiere',
+                icon: 'fa-building-wheat',
+                cost: 150,
+                tempDrop: 1.4,
+                wellbeingGain: 12,
+                description: 'Area dismessa accanto alle abitazioni: trasformarla in giardino rionale porta fresco alle famiglie.',
+                strategicTag: 'Equilibrato'
+            },
+            {
+                id: 'industriale',
+                name: 'Zona Industriale Est',
+                category: 'Logistica & Capannoni',
+                icon: 'fa-industry',
+                cost: 150,
+                tempDrop: 2.4,
+                wellbeingGain: 4,
+                description: 'Enorme piazzale per mezzi pesanti in periferia: abbatte molti gradi ma pochissime persone ci vivono.',
+                strategicTag: 'Rischio Soglia 34°C'
+            },
+            {
+                id: 'servizio',
+                name: 'Area Servizio Tangenziale',
+                category: 'Viabilità Esterna',
+                icon: 'fa-gas-pump',
+                cost: 120,
+                tempDrop: 2.2,
+                wellbeingGain: 3,
+                description: 'Piazzale isolato lungo la tangenziale: costa poco e raffredda molto, ma ha quasi zero utilità sociale.',
+                strategicTag: 'Basso Benessere'
+            }
+        ];
+
+        // STATO PARTITA E DISPOSIZIONE DINAMICA
+        let citySpots = [];
+        let selectedSpotIds = new Set();
+        let isGameOver = false;
+
+        /**
+         * Mescola casualmente gli 8 luoghi (algoritmo Fisher-Yates) assicurando che
+         * ogni nuovo ingresso o riavvio produca una disposizione diversa dall'ultima
+         * memorizzata (localStorage + stato corrente in memoria) e riassegnando
+         * i codici topografici A1-D2 in base alla nuova posizione sulla planimetria.
+         */
+        function randomizeCitySpots() {
+            const currentInMemoryOrder = citySpots.map(spot => spot.id).join(',');
+            let storedOrder = '';
+
+            try {
+                storedOrder = localStorage.getItem(LAST_LAYOUT_KEY) || '';
+            } catch (e) {
+                storedOrder = '';
+            }
+
+            let shuffled = [...BASE_CITY_SPOTS];
+            let newOrder = '';
+            let attempts = 0;
+
+            do {
+                shuffled = [...BASE_CITY_SPOTS];
+                for (let i = shuffled.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+                }
+                newOrder = shuffled.map(spot => spot.id).join(',');
+                attempts++;
+            } while ((newOrder === storedOrder || newOrder === currentInMemoryOrder) && attempts < 20);
+
+            try {
+                localStorage.setItem(LAST_LAYOUT_KEY, newOrder);
+            } catch (e) {
+                // Ignora eventuali restrizioni sull'archiviazione locale
+            }
+
+            citySpots = shuffled.map((spot, index) => ({
+                ...spot,
+                sector: SECTOR_CODES[index]
+            }));
+        }
+
+        // RIFERIMENTI DOM
+        const spotsGridEl = document.getElementById('city-spots-grid');
+        const budgetDisplayEl = document.getElementById('budget-display');
+        const spentDisplayEl = document.getElementById('spent-display');
+        const tempValueDisplayEl = document.getElementById('temp-value-display');
+        const tempStatusBadgeEl = document.getElementById('temp-status-badge');
+        const mercuryBarEl = document.getElementById('mercury-bar');
+        const wellbeingValueDisplayEl = document.getElementById('wellbeing-value-display');
+        const wellbeingBarEl = document.getElementById('wellbeing-bar');
+        const wellbeingHintEl = document.getElementById('wellbeing-hint');
+        const selectedCountDisplayEl = document.getElementById('selected-count-display');
+        const inlineAlertEl = document.getElementById('inline-alert');
+        const inlineAlertTextEl = document.getElementById('inline-alert-text');
+
+        const modalMayorBriefing = document.getElementById('modal-mayor-briefing');
+        const modalOutcome = document.getElementById('modal-outcome');
+        const btnAcceptMission = document.getElementById('btn-accept-mission');
+        const btnOpenBriefing = document.getElementById('btn-open-briefing');
+        const btnResetQuick = document.getElementById('btn-reset-quick');
+        const btnSubmitPlan = document.getElementById('btn-submit-plan');
+        const btnPlayAgain = document.getElementById('btn-play-again');
+        const btnCloseInlineAlert = document.getElementById('btn-close-inline-alert');
+
+        const outcomeCard = document.getElementById('outcome-card');
+        const outcomeIconWrapper = document.getElementById('outcome-icon-wrapper');
+        const outcomeIcon = document.getElementById('outcome-icon');
+        const outcomeBadge = document.getElementById('outcome-badge');
+        const outcomeTitle = document.getElementById('outcome-title');
+        const outcomeReason = document.getElementById('outcome-reason');
+        const outcomeTemp = document.getElementById('outcome-temp');
+        const outcomeWellbeing = document.getElementById('outcome-wellbeing');
+        const outcomeBudget = document.getElementById('outcome-budget');
+        const outcomeAdviceText = document.getElementById('outcome-advice-text');
+
+        function calculateMetrics() {
+            let spent = 0;
+            let totalTempDrop = 0;
+            let totalWellbeingGain = 0;
+
+            citySpots.forEach(spot => {
+                if (selectedSpotIds.has(spot.id)) {
+                    spent += spot.cost;
+                    totalTempDrop += spot.tempDrop;
+                    totalWellbeingGain += spot.wellbeingGain;
+                }
+            });
+
+            const remainingBudget = INITIAL_BUDGET - spent;
+            const currentTemp = Math.round((INITIAL_TEMP - totalTempDrop) * 10) / 10;
+            const currentWellbeing = Math.min(100, INITIAL_WELLBEING + totalWellbeingGain);
+
+            return {
+                spent,
+                remainingBudget,
+                currentTemp,
+                currentWellbeing
+            };
+        }
+
+        function showInlineAlert(message) {
+            inlineAlertTextEl.textContent = message;
+            inlineAlertEl.classList.remove('hidden');
+        }
+
+        function hideInlineAlert() {
+            inlineAlertEl.classList.add('hidden');
+        }
+
+        function renderCitySpots() {
+            spotsGridEl.innerHTML = '';
+            const { remainingBudget } = calculateMetrics();
+
+            citySpots.forEach(spot => {
+                const isSelected = selectedSpotIds.has(spot.id);
+                const canAfford = remainingBudget >= spot.cost;
+
+                const card = document.createElement('div');
+                card.className = isSelected
+                    ? 'urban-block-green rounded-2xl p-4 cursor-pointer flex flex-col justify-between gap-3'
+                    : `urban-block-hot rounded-2xl p-4 ${canAfford ? 'cursor-pointer' : 'block-disabled opacity-65 cursor-not-allowed'} flex flex-col justify-between gap-3`;
+
+                card.innerHTML = `
+                    <!-- Intestazione Lotto Topografico -->
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-10 h-10 rounded-xl flex items-center justify-center text-base shrink-0 ${isSelected ? 'bg-[#246A4E] text-[#FAF8F3]' : 'bg-[#163026]/10 text-[#163026]'}">
+                                <i class="fa-solid ${isSelected ? 'fa-tree' : spot.icon}"></i>
+                            </div>
+                            <div>
+                                <span class="font-mono-tech text-[10px] font-extrabold tracking-wider block ${isSelected ? 'text-[#246A4E]' : 'text-[#C8553D]'}">
+                                    ${spot.sector} &bull; ${spot.category}
+                                </span>
+                                <h3 class="font-editorial text-base font-black text-[#163026] leading-snug">
+                                    ${spot.name}
+                                </h3>
+                            </div>
+                        </div>
+
+                        <span class="font-mono-tech px-2 py-0.5 rounded text-[10px] font-extrabold uppercase shrink-0 ${isSelected ? 'bg-[#246A4E] text-white' : 'bg-[#163026]/10 text-[#163026]/75'}">
+                            ${isSelected ? 'PARCO' : 'ASFALTO'}
+                        </span>
+                    </div>
+
+                    <!-- Descrizione -->
+                    <p class="text-xs leading-relaxed text-[#163026]/80">
+                        ${spot.description}
+                    </p>
+
+                    <!-- Tabella Dati Tecnici -->
+                    <div class="grid grid-cols-3 gap-1.5 pt-1">
+                        <div class="px-2 py-1.5 rounded-xl text-center ${isSelected ? 'bg-white/60 border border-[#246A4E]/25' : 'bg-[#FAF8F3] border border-[#163026]/12'}">
+                            <span class="font-mono-tech text-[9px] uppercase font-bold text-[#163026]/60 block">Costo</span>
+                            <span class="font-mono-tech text-xs font-extrabold text-[#163026]">${spot.cost}$</span>
+                        </div>
+                        <div class="px-2 py-1.5 rounded-xl text-center ${isSelected ? 'bg-white/60 border border-[#246A4E]/25' : 'bg-[#FAF8F3] border border-[#163026]/12'}">
+                            <span class="font-mono-tech text-[9px] uppercase font-bold text-[#163026]/60 block">Calore</span>
+                            <span class="font-mono-tech text-xs font-extrabold text-[#246A4E]">-${spot.tempDrop.toFixed(1)}°C</span>
+                        </div>
+                        <div class="px-2 py-1.5 rounded-xl text-center ${isSelected ? 'bg-white/60 border border-[#246A4E]/25' : 'bg-[#FAF8F3] border border-[#163026]/12'}">
+                            <span class="font-mono-tech text-[9px] uppercase font-bold text-[#163026]/60 block">Benessere</span>
+                            <span class="font-mono-tech text-xs font-extrabold text-[#B8860B]">+${spot.wellbeingGain}%</span>
+                        </div>
+                    </div>
+
+                    <!-- Footer Lotto -->
+                    <div class="flex items-center justify-between pt-2 border-t ${isSelected ? 'border-[#246A4E]/20' : 'border-[#163026]/10'} text-[11px]">
+                        <span class="font-semibold text-[#163026]/65 truncate pr-2">
+                            ${spot.strategicTag}
+                        </span>
+                        <span class="font-mono-tech font-extrabold shrink-0 ${isSelected ? 'text-[#246A4E]' : (canAfford ? 'text-[#C8553D]' : 'text-[#163026]/40')}">
+                            ${isSelected ? 'RIPRISTINA' : (canAfford ? '+ DEPAVIMENTA' : 'NO FONDI')}
+                        </span>
+                    </div>
+                `;
+
+                card.addEventListener('click', () => handleSpotToggle(spot));
+                spotsGridEl.appendChild(card);
+            });
+        }
+
+        function handleSpotToggle(spot) {
+            if (isGameOver) return;
+            hideInlineAlert();
+
+            if (selectedSpotIds.has(spot.id)) {
+                selectedSpotIds.delete(spot.id);
+                updateDashboard();
+                renderCitySpots();
+                return;
+            }
+
+            const { remainingBudget } = calculateMetrics();
+            if (remainingBudget < spot.cost) {
+                showInlineAlert(`Fondi insufficienti per "${spot.name}" (servono ${spot.cost}$, restano ${remainingBudget}$). Annulla un lotto oppure approva il piano!`);
+                return;
+            }
+
+            selectedSpotIds.add(spot.id);
+            const updated = updateDashboard();
+            renderCitySpots();
+
+            // Sconfitta immediata se la temperatura scende sotto 34.0°C
+            if (updated.currentTemp < MIN_SAFE_TEMP) {
+                isGameOver = true;
+                setTimeout(() => {
+                    showOutcomeModal({
+                        isVictory: false,
+                        badge: 'Allarme Termico • Soglia Superata',
+                        title: 'Temperatura scesa sotto i 34.0°C!',
+                        reason: `Hai portato la città a ${updated.currentTemp.toFixed(1)}°C, oltrepassando il limite minimo consentito di 34.0°C! Il piano è stato respinto per raffreddamento eccessivo.`,
+                        advice: 'Controlla il calo termico (-°C) di ogni lotto: evita di sommare troppi lotti ad altissimo impatto termico (come Zona Industriale Est o Area Servizio Tangenziale) quando sei vicino ai 34.0°C.',
+                        metrics: updated
+                    });
+                }, 400);
+            }
+        }
+
+        function updateDashboard() {
+            const metrics = calculateMetrics();
+            const { spent, remainingBudget, currentTemp, currentWellbeing } = metrics;
+
+            budgetDisplayEl.textContent = remainingBudget.toLocaleString('it-IT');
+            spentDisplayEl.textContent = `${spent.toLocaleString('it-IT')}$ / ${INITIAL_BUDGET.toLocaleString('it-IT')}$`;
+            budgetDisplayEl.className = remainingBudget <= 150
+                ? 'font-mono-tech text-3xl md:text-4xl font-extrabold text-[#C8553D]'
+                : 'font-mono-tech text-3xl md:text-4xl font-extrabold text-[#246A4E]';
+
+            selectedCountDisplayEl.textContent = `${selectedSpotIds.size} / ${citySpots.length} LOTTI`;
+            tempValueDisplayEl.textContent = `${currentTemp.toFixed(1)}°C`;
+
+            // Scala termometro orizzontale: 32.0°C (0%) -> 42.0°C (100%)
+            const clampedTemp = Math.max(32.0, Math.min(42.0, currentTemp));
+            const widthPercent = ((clampedTemp - 32.0) / (42.0 - 32.0)) * 100;
+            mercuryBarEl.style.width = `${widthPercent}%`;
+
+            if (currentTemp < MIN_SAFE_TEMP) {
+                tempValueDisplayEl.className = 'font-mono-tech text-2xl md:text-3xl font-extrabold text-red-700 animate-pulse';
+                tempStatusBadgeEl.textContent = 'PERICOLO < 34°C';
+                tempStatusBadgeEl.className = 'px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-red-600 text-white';
+                mercuryBarEl.className = 'mercury-horizontal h-full rounded-lg bg-sky-600';
+            } else if (currentTemp <= MAX_TARGET_TEMP) {
+                tempValueDisplayEl.className = 'font-mono-tech text-2xl md:text-3xl font-extrabold text-[#246A4E]';
+                tempStatusBadgeEl.textContent = 'Fascia Ideale';
+                tempStatusBadgeEl.className = 'px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-[#246A4E]/15 text-[#246A4E] border border-[#246A4E]/35';
+                mercuryBarEl.className = 'mercury-horizontal h-full rounded-lg bg-[#246A4E]';
+            } else if (currentTemp <= 38.5) {
+                tempValueDisplayEl.className = 'font-mono-tech text-2xl md:text-3xl font-extrabold text-amber-700';
+                tempStatusBadgeEl.textContent = 'Caldo Moderato';
+                tempStatusBadgeEl.className = 'px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-amber-500/20 text-amber-800 border border-amber-600/30';
+                mercuryBarEl.className = 'mercury-horizontal h-full rounded-lg bg-amber-500';
+            } else {
+                tempValueDisplayEl.className = 'font-mono-tech text-2xl md:text-3xl font-extrabold text-[#C8553D]';
+                tempStatusBadgeEl.textContent = 'Caldo Critico';
+                tempStatusBadgeEl.className = 'px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-[#C8553D]/15 text-[#C8553D] border border-[#C8553D]/30';
+                mercuryBarEl.className = 'mercury-horizontal h-full rounded-lg bg-[#C8553D]';
+            }
+
+            // Benessere
+            wellbeingValueDisplayEl.textContent = `${currentWellbeing}%`;
+            wellbeingBarEl.style.width = `${currentWellbeing}%`;
+
+            if (currentWellbeing >= TARGET_WELLBEING) {
+                wellbeingValueDisplayEl.className = 'font-mono-tech text-2xl font-extrabold text-[#246A4E]';
+                wellbeingBarEl.className = 'wellbeing-horizontal h-full rounded-full bg-[#246A4E]';
+                wellbeingHintEl.innerHTML = '<strong class="text-[#246A4E]">Obiettivo raggiunto!</strong> Ottimo impatto sociale sui quartieri.';
+            } else if (currentWellbeing >= 50) {
+                wellbeingValueDisplayEl.className = 'font-mono-tech text-2xl font-extrabold text-amber-700';
+                wellbeingBarEl.className = 'wellbeing-horizontal h-full rounded-full bg-amber-500';
+                wellbeingHintEl.textContent = `Manca ancora +${TARGET_WELLBEING - currentWellbeing}% per raggiungere il 75% richiesto.`;
+            } else {
+                wellbeingValueDisplayEl.className = 'font-mono-tech text-2xl font-extrabold text-[#C8553D]';
+                wellbeingBarEl.className = 'wellbeing-horizontal h-full rounded-full bg-[#C8553D]';
+                wellbeingHintEl.textContent = 'Privilegia scuole, ospedali e piazze frequentate dai cittadini.';
+            }
+
+            return metrics;
+        }
+
+        function evaluateFinalPlan() {
+            if (isGameOver) return;
+            const metrics = calculateMetrics();
+            const { currentTemp, currentWellbeing, remainingBudget } = metrics;
+
+            isGameOver = true;
+
+            if (currentTemp < MIN_SAFE_TEMP) {
+                showOutcomeModal({
+                    isVictory: false,
+                    badge: 'Piano Respinto • Troppo Freddo',
+                    title: 'Temperatura scesa sotto i 34.0°C!',
+                    reason: `La temperatura finale è di ${currentTemp.toFixed(1)}°C, inferiore al limite minimo di 34.0°C fissato dal Sindaco.`,
+                    advice: 'Riduci il numero di lotti ad alto calo termico per restare esattamente tra 34.0°C e 36.0°C.',
+                    metrics
+                });
+                return;
+            }
+
+            if (currentTemp > MAX_TARGET_TEMP) {
+                showOutcomeModal({
+                    isVictory: false,
+                    badge: 'Piano Respinto • Caldo Eccessivo',
+                    title: 'La città è ancora troppo calda!',
+                    reason: `Hai abbassato la temperatura a ${currentTemp.toFixed(1)}°C, ma per mettere al sicuro i cittadini dovevi scendere almeno fino a 36.0°C (senza mai scendere sotto i 34.0°C).`,
+                    advice: 'Sfrutta meglio il budget disponibile selezionando altri lotti strategici sulla planimetria.',
+                    metrics
+                });
+                return;
+            }
+
+            if (currentWellbeing < TARGET_WELLBEING) {
+                const highSocialExamples = citySpots
+                    .filter(s => s.wellbeingGain >= 18)
+                    .map(s => `${s.name} (${s.sector.replace('LOTTO ', '')})`)
+                    .join(', ');
+                showOutcomeModal({
+                    isVictory: false,
+                    badge: 'Piano Respinto • Benessere Basso',
+                    title: 'Hai raffreddato l’asfalto, ma dimenticato i cittadini!',
+                    reason: `La temperatura è ideale (${currentTemp.toFixed(1)}°C), ma il benessere si è fermato al ${currentWellbeing}% (serviva almeno il ${TARGET_WELLBEING}%). Hai investito troppo in aree isolate o industriali.`,
+                    advice: `Sostituisci i lotti periferici con aree ad alta frequenza umana come ${highSocialExamples}.`,
+                    metrics
+                });
+                return;
+            }
+
+            showOutcomeModal({
+                isVictory: true,
+                badge: 'Piano Approvato • Sindaco Soddisfatto',
+                title: 'Complimenti! Città messa al sicuro!',
+                reason: `Hai portato la temperatura nella fascia ideale di ${currentTemp.toFixed(1)}°C (senza scendere sotto i 34.0°C) e raggiunto il ${currentWellbeing}% di benessere urbano con ${remainingBudget}$ ancora disponibili in cassa!`,
+                advice: 'Ottima pianificazione: hai bilanciato mitigazione climatica, budget pubblico e qualità della vita nei quartieri.',
+                metrics
+            });
+        }
+
+        function showOutcomeModal({ isVictory, badge, title, reason, advice, metrics }) {
+            outcomeTemp.textContent = `${metrics.currentTemp.toFixed(1)}°C`;
+            outcomeWellbeing.textContent = `${metrics.currentWellbeing}%`;
+            outcomeBudget.textContent = `${metrics.remainingBudget}$`;
+            outcomeTitle.textContent = title;
+            outcomeReason.textContent = reason;
+            outcomeAdviceText.textContent = advice;
+
+            if (isVictory) {
+                outcomeCard.className = 'bg-[#FAF8F3] border-2 border-[#246A4E] rounded-3xl p-6 md:p-8 max-w-xl w-full shadow-2xl text-center space-y-5';
+                outcomeIconWrapper.className = 'w-20 h-20 rounded-2xl bg-[#246A4E]/15 text-[#246A4E] border-[#246A4E] flex items-center justify-center mx-auto text-3xl border-2';
+                outcomeIcon.className = 'fa-solid fa-award';
+                outcomeBadge.className = 'inline-block font-mono-tech px-3 py-1 rounded-md text-[11px] font-extrabold uppercase tracking-wider bg-[#246A4E]/15 text-[#246A4E]';
+                outcomeTemp.className = 'font-mono-tech text-lg md:text-xl font-extrabold text-[#246A4E] mt-0.5 block';
+                outcomeWellbeing.className = 'font-mono-tech text-lg md:text-xl font-extrabold text-[#246A4E] mt-0.5 block';
+            } else {
+                outcomeCard.className = 'bg-[#FAF8F3] border-2 border-[#C8553D] rounded-3xl p-6 md:p-8 max-w-xl w-full shadow-2xl text-center space-y-5';
+                outcomeIconWrapper.className = 'w-20 h-20 rounded-2xl bg-[#C8553D]/15 text-[#C8553D] border-[#C8553D] flex items-center justify-center mx-auto text-3xl border-2';
+                outcomeIcon.className = 'fa-solid fa-triangle-exclamation';
+                outcomeBadge.className = 'inline-block font-mono-tech px-3 py-1 rounded-md text-[11px] font-extrabold uppercase tracking-wider bg-[#C8553D]/15 text-[#C8553D]';
+                outcomeTemp.className = `font-mono-tech text-lg md:text-xl font-extrabold mt-0.5 block ${metrics.currentTemp < MIN_SAFE_TEMP || metrics.currentTemp > MAX_TARGET_TEMP ? 'text-[#C8553D]' : 'text-[#246A4E]'}`;
+                outcomeWellbeing.className = `font-mono-tech text-lg md:text-xl font-extrabold mt-0.5 block ${metrics.currentWellbeing < TARGET_WELLBEING ? 'text-[#C8553D]' : 'text-[#246A4E]'}`;
+            }
+
+            outcomeBadge.textContent = badge;
+            modalOutcome.classList.remove('hidden');
+        }
+
+        function resetGame() {
+            selectedSpotIds.clear();
+            isGameOver = false;
+            hideInlineAlert();
+            modalOutcome.classList.add('hidden');
+            randomizeCitySpots();
+            updateDashboard();
+            renderCitySpots();
+        }
+
+        btnAcceptMission.addEventListener('click', () => modalMayorBriefing.classList.add('hidden'));
+        btnOpenBriefing.addEventListener('click', () => modalMayorBriefing.classList.remove('hidden'));
+        btnResetQuick.addEventListener('click', resetGame);
+        btnSubmitPlan.addEventListener('click', evaluateFinalPlan);
+        btnPlayAgain.addEventListener('click', resetGame);
+        btnCloseInlineAlert.addEventListener('click', hideInlineAlert);
+
+        function initGame() {
+            randomizeCitySpots();
+            updateDashboard();
+            renderCitySpots();
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initGame);
+        } else {
+            initGame();
+        }
+    </script>
+</body>
+</html>
