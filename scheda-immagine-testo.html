@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scheda di lavoro</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--tx:#1f2937;--pr:#2563eb;--bd:#cbd5e1;--ok:#16a34a;--no:#dc2626}
+*{box-sizing:border-box}
+body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--tx);font-size:18px}
+header{background:var(--pr);color:#fff;padding:14px 20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header h1{font-size:22px;margin:0 auto 0 0}
+.main-tab,.sub-tab{border:0;padding:10px 18px;border-radius:8px;cursor:pointer;font-size:16px;font-weight:600}
+.main-tab{background:#ffffff33;color:#fff}.main-tab.on{background:#fff;color:var(--pr)}
+.wrap{max-width:1000px;margin:20px auto;padding:0 14px}
+.subs{display:flex;gap:8px;margin-bottom:14px}
+.sub-tab{background:#e2e8f0;color:var(--tx)}.sub-tab.on{background:var(--pr);color:#fff}
+.card{background:var(--card);border-radius:12px;padding:18px;box-shadow:0 2px 8px #0001;margin-bottom:16px}
+label{font-weight:600;display:block;margin:8px 0 4px}
+input[type=text],input[type=password],textarea{width:100%;padding:10px;border:2px solid var(--bd);border-radius:8px;font:inherit}
+.tb{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin:8px 0 6px}
+.tbtn{border:2px solid var(--bd);background:#fff;border-radius:6px;min-width:34px;height:34px;cursor:pointer;font-size:16px}
+.sw{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #94a3b8;cursor:pointer;padding:0}
+.tb select{padding:6px;border:2px solid var(--bd);border-radius:6px;font:inherit;font-size:14px}
+.ed{min-height:140px;border:2px solid var(--bd);border-radius:8px;padding:10px;font-size:16px;overflow-wrap:anywhere;outline:none;background:#fff}
+.ed:focus{border-color:var(--pr)}
+.ed:empty:before{content:attr(data-ph);color:#94a3b8}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px;position:relative}
+@media(max-width:700px){.row{grid-template-columns:1fr}}
+.col{border:2px dashed var(--bd);border-radius:10px;padding:12px}
+.num{font-weight:700;color:var(--pr);margin-bottom:6px;display:flex;justify-content:space-between}
+.imgbox{margin-top:8px;border:2px dashed var(--bd);border-radius:8px;min-height:90px;display:flex;align-items:center;justify-content:center;text-align:center;color:#64748b;padding:6px;outline:none;font-size:15px}
+.imgbox:focus{border-color:var(--pr);background:#eff6ff}
+.imgbox img{max-width:100%;max-height:260px;border-radius:6px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+button.b{background:var(--pr);color:#fff;border:0;border-radius:8px;padding:9px 14px;font:inherit;font-size:15px;cursor:pointer}
+button.b.g{background:#475569}button.b.r{background:var(--no)}button.b.v{background:var(--ok)}
+.msg{margin-top:10px;font-weight:600}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>📝 Scheda di lavoro</h1>
+  <button class="main-tab on" id="tS" onclick="showMain('S')">Studenti</button>
+  <button class="main-tab" id="tD" onclick="showMain('D')">Insegnante</button>
+</header>
+<div class="wrap">
+
+<section id="S">
+  <div class="subs">
+    <button class="sub-tab on" id="s1" onclick="showSub(1)">1. Nome e cognome</button>
+    <button class="sub-tab" id="s2" onclick="showSub(2)">2. Il mio lavoro</button>
+  </div>
+
+  <div id="p1" class="card">
+    <label for="nome">Nome</label><input type="text" id="nome" oninput="st.nome=this.value">
+    <label for="cognome">Cognome</label><input type="text" id="cognome" oninput="st.cognome=this.value">
+    <div class="btns"><button class="b" onclick="showSub(2)">Avanti ➜</button></div>
+  </div>
+
+  <div id="p2" class="hide">
+    <div class="card">
+      <label for="titolo">Titolo</label>
+      <input type="text" id="titolo" oninput="st.titolo=this.value" placeholder="Scrivi il titolo del lavoro">
+    </div>
+    <div class="card">
+      <div class="row">
+        <div><label for="colL">Titolo colonna 1</label><input type="text" id="colL" oninput="st.colL=this.value" placeholder="Es. Immagini"></div>
+        <div><label for="colR">Titolo colonna 2</label><input type="text" id="colR" oninput="st.colR=this.value" placeholder="Es. Perché mi piace"></div>
+      </div>
+    </div>
+    <div id="items"></div>
+    <div class="card">
+      <button class="b v" onclick="addItem()">➕ Aggiungi una nuova riga</button>
+      <div class="btns" style="margin-top:14px">
+        <button class="b" onclick="exportPDF()">📄 Esporta in PDF</button>
+        <button class="b g" onclick="saveJSON()">💾 Salva in JSON</button>
+      </div>
+      <div class="msg" id="msg"></div>
+    </div>
+  </div>
+</section>
+
+<section id="D" class="hide">
+  <div class="card" id="login">
+    <label for="pw">Password insegnante</label>
+    <input type="password" id="pw" onkeydown="if(event.key==='Enter')login()">
+    <div class="btns"><button class="b" onclick="login()">Entra</button></div>
+    <div class="msg" id="lmsg" style="color:var(--no)"></div>
+  </div>
+  <div class="card hide" id="area">
+    <h2 style="margin-top:0">Area insegnante</h2>
+    <p>Salva il lavoro attuale in un file JSON oppure carica un file JSON per ripristinare la sessione di un alunno.</p>
+    <div class="btns">
+      <button class="b g" onclick="saveJSON()">💾 Salva in JSON</button>
+      <button class="b v" onclick="document.getElementById('jf').click()">📂 Carica file JSON</button>
+      <button class="b r" onclick="logout()">Esci</button>
+    </div>
+    <input type="file" id="jf" accept=".json,application/json" class="hide" onchange="loadJSON(this)">
+    <div class="msg" id="dmsg"></div>
+  </div>
+</section>
+</div>
+
+<script>
+const PASSWORD='doc2026';
+let st={nome:'',cognome:'',titolo:'',colL:'',colR:'',items:[]};
+const COLS=['#000000','#dc2626','#2563eb','#16a34a','#ea580c','#9333ea'];
+
+function showMain(w){
+  ['S','D'].forEach(k=>{document.getElementById(k).classList.toggle('hide',k!==w);document.getElementById('t'+k).classList.toggle('on',k===w)});
+}
+function showSub(n){
+  document.getElementById('p1').classList.toggle('hide',n!==1);
+  document.getElementById('p2').classList.toggle('hide',n!==2);
+  document.getElementById('s1').classList.toggle('on',n===1);
+  document.getElementById('s2').classList.toggle('on',n===2);
+}
+function login(){
+  if(document.getElementById('pw').value===PASSWORD){
+    document.getElementById('login').classList.add('hide');
+    document.getElementById('area').classList.remove('hide');
+    document.getElementById('lmsg').textContent='';
+  } else document.getElementById('lmsg').textContent='Password errata.';
+}
+function logout(){
+  document.getElementById('area').classList.add('hide');
+  document.getElementById('login').classList.remove('hide');
+  document.getElementById('pw').value='';
+}
+
+function addItem(data){
+  st.items.push(data||{img:'',html:''});
+  render();
+}
+function delItem(i){
+  if(!confirm('Eliminare questa riga?'))return;
+  st.items.splice(i,1);render();
+}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}
+function render(){
+  const box=document.getElementById('items');
+  box.innerHTML='';
+  st.items.forEach((it,i)=>{
+    const d=document.createElement('div');
+    d.className='card';
+    d.innerHTML=`
+    <div class="row">
+      <div class="col">
+        <div class="num"><span>Riga ${i+1}</span></div>
+        <div class="imgbox" tabindex="0" id="ib${i}" onpaste="pasteImg(event,${i})">${it.img?`<img src="${esc(it.img)}" alt="">`:'Nessuna immagine<br>(clicca qui e premi Ctrl+V per incollare)'}</div>
+        <div class="btns">
+          <button class="b" onclick="pickFile(${i})">📁 Dal computer</button>
+          <button class="b g" onclick="fromLink(${i})">🔗 Da link</button>
+          ${it.img?`<button class="b r" onclick="st.items[${i}].img='';render()">Togli</button>`:''}
+        </div>
+      </div>
+      <div class="col">
+        <div class="num"><span>&nbsp;</span><button class="b r" onclick="delItem(${i})">🗑 Elimina riga</button></div>
+        <div class="tb">
+          <button type="button" class="tbtn" title="Grassetto" onmousedown="event.preventDefault();exec(${i},'bold')"><b>G</b></button>
+          <button type="button" class="tbtn" title="Corsivo" onmousedown="event.preventDefault();exec(${i},'italic')"><i>C</i></button>
+          <button type="button" class="tbtn" title="Sottolineato" onmousedown="event.preventDefault();exec(${i},'underline')"><u>S</u></button>
+          <select onchange="fsz(${i},this)"><option value="">Dimensione</option><option value="2">Piccolo</option><option value="3">Normale</option><option value="4">Medio</option><option value="5">Grande</option><option value="6">Molto grande</option></select>
+          ${COLS.map(c=>`<button type="button" class="sw" title="Colore" style="background:${c}" onmousedown="event.preventDefault();exec(${i},'foreColor','${c}')"></button>`).join('')}
+        </div>
+        <div class="ed" contenteditable="true" data-ph="Scrivi qui..." oninput="st.items[${i}].html=this.innerHTML" onpaste="pastePlain(event)">${it.html||''}</div>
+      </div>
+    </div>`;
+    box.appendChild(d);
+  });
+  if(!st.items.length){box.innerHTML='<div class="card" style="text-align:center;color:#64748b">Nessuna riga. Premi "Aggiungi una nuova riga".</div>'}
+}
+
+function resizeImg(src,cb){
+  const im=new Image();
+  im.onload=()=>{
+    const M=1000,s=Math.min(1,M/Math.max(im.width,im.height));
+    const c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    cb(c.toDataURL('image/jpeg',0.85));
+  };
+  im.onerror=()=>cb(null);
+  im.src=src;
+}
+function readBlob(f,i){
+  const r=new FileReader();
+  r.onload=()=>resizeImg(r.result,u=>{if(u){st.items[i].img=u;render()}else alert('Immagine non valida.')});
+  r.readAsDataURL(f);
+}
+function pickFile(i){
+  const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+  inp.onchange=()=>{if(inp.files[0])readBlob(inp.files[0],i)};inp.click();
+}
+function fromLink(i){
+  const u=prompt('Incolla il link (indirizzo) dell\'immagine:');
+  if(!u)return;
+  st.items[i].img=u.trim();render();
+}
+function pasteImg(e,i){
+  const its=(e.clipboardData||{}).items||[];
+  for(const it of its){
+    if(it.type.startsWith('image/')){e.preventDefault();readBlob(it.getAsFile(),i);return}
+  }
+  const t=(e.clipboardData.getData('text')||'').trim();
+  if(/^https?:\/\//i.test(t)){e.preventDefault();st.items[i].img=t;render()}
+}
+
+function today(){return new Date().toLocaleDateString('it-IT',{day:'2-digit',month:'long',year:'numeric'})}
+function fname(ext){
+  const n=((st.nome+'_'+st.cognome).trim().replace(/[^\w\-]+/g,'_').replace(/^_+|_+$/g,''))||'scheda';
+  return n+'.'+ext;
+}
+function saveJSON(){
+  const data=JSON.stringify({...st,salvato:new Date().toISOString()},null,2);
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+  a.download=fname('json');a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  setMsg('File JSON salvato.');
+}
+function loadJSON(inp){
+  const f=inp.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const d=JSON.parse(r.result);
+      const its=Array.isArray(d.items)?d.items:[];
+      st={nome:d.nome||'',cognome:d.cognome||'',titolo:d.titolo||'',
+        colL:d.colL||(its[0]&&its[0].tl)||'',colR:d.colR||(its[0]&&its[0].tr)||'',
+        items:its.map(x=>({img:x.img||'',html:x.html!==undefined?clean(x.html):esc(x.text||'').replace(/\n/g,'<br>')}))};
+      document.getElementById('colL').value=st.colL;
+      document.getElementById('colR').value=st.colR;
+      document.getElementById('nome').value=st.nome;
+      document.getElementById('cognome').value=st.cognome;
+      document.getElementById('titolo').value=st.titolo;
+      render();
+      document.getElementById('dmsg').style.color='var(--ok)';
+      document.getElementById('dmsg').textContent='Sessione ripristinata: '+st.nome+' '+st.cognome+' ('+st.items.length+' righe). Vai nella sezione Studenti per vederla.';
+    }catch(e){
+      document.getElementById('dmsg').style.color='var(--no)';
+      document.getElementById('dmsg').textContent='File JSON non valido.';
+    }
+    inp.value='';
+  };
+  r.readAsText(f);
+}
+function setMsg(t){const m=document.getElementById('msg');m.style.color='var(--ok)';m.textContent=t}
+
+// carica immagine (anche da link) come dataURL per il PDF
+function getData(src){
+  return new Promise(res=>{
+    const im=new Image();
+    if(!src.startsWith('data:'))im.crossOrigin='anonymous';
+    im.onload=()=>{
+      try{
+        const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;
+        const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0);
+        res({d:c.toDataURL('image/jpeg',0.85),w:c.width,h:c.height});
+      }catch(e){res(null)}
+    };
+    im.onerror=()=>res(null);
+    im.src=src;
+  });
+}
+
+let sel=null;
+document.addEventListener('selectionchange',()=>{
+  const g=getSelection();if(!g.rangeCount)return;
+  const r=g.getRangeAt(0),n=r.commonAncestorContainer,el=n.nodeType===1?n:n.parentElement;
+  const ed=el&&el.closest?el.closest('.ed'):null;
+  if(ed)sel={ed,r:r.cloneRange()};
+});
+function exec(i,cmd,val){
+  const ed=document.querySelectorAll('.ed')[i];ed.focus();
+  if(sel&&sel.ed===ed){const g=getSelection();g.removeAllRanges();g.addRange(sel.r)}
+  document.execCommand('styleWithCSS',false,false);
+  document.execCommand(cmd,false,val);
+  st.items[i].html=ed.innerHTML;
+}
+function fsz(i,el){if(el.value)exec(i,'fontSize',el.value);el.value=''}
+function pastePlain(e){e.preventDefault();const t=(e.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t)}
+function clean(h){
+  const t=document.createElement('template');t.innerHTML=h||'';
+  t.content.querySelectorAll('*').forEach(el=>{
+    if(!/^(B|I|U|FONT|DIV|BR|SPAN|P|STRONG|EM)$/.test(el.tagName))el.remove();
+    else[...el.attributes].forEach(a=>{if(!['color','size','style'].includes(a.name))el.removeAttribute(a.name)});
+  });
+  return t.innerHTML;
+}
+const PT={2:9,3:11,4:13,5:17,6:22};
+function rgb(c){const x=document.createElement('canvas').getContext('2d');x.fillStyle='#000000';x.fillStyle=c||'#000000';const h=x.fillStyle;return[1,3,5].map(k=>parseInt(h.substr(k,2),16)||0)}
+function parseRich(html){
+  const root=document.createElement('div');root.innerHTML=html||'';
+  const out=[];
+  (function walk(n,s){
+    n.childNodes.forEach(c=>{
+      if(c.nodeType===3){out.push({t:c.textContent,...s});return}
+      if(c.nodeType!==1)return;
+      const g=c.tagName,ns={...s},cs=c.style||{};
+      if(g==='BR'){out.push({nl:1});return}
+      if(g==='B'||g==='STRONG'||cs.fontWeight==='bold'||+cs.fontWeight>=600)ns.b=1;
+      if(g==='I'||g==='EM'||cs.fontStyle==='italic')ns.i=1;
+      if(g==='U'||(cs.textDecoration||'').includes('underline'))ns.u=1;
+      if(g==='FONT'){if(c.getAttribute('color'))ns.c=c.getAttribute('color');if(c.getAttribute('size'))ns.z=+c.getAttribute('size')}
+      if(cs.color)ns.c=cs.color;
+      const blk=g==='DIV'||g==='P';
+      if(blk&&out.length&&!out[out.length-1].nl)out.push({nl:1});
+      walk(c,ns);
+      if(blk&&!(out.length&&out[out.length-1].nl))out.push({nl:1});
+    });
+  })(root,{});
+  return out;
+}
+function layoutRich(doc,toks,x,y,W,M,B){
+  toks=toks.slice();while(toks.length&&toks[toks.length-1].nl)toks.pop();
+  let line=[],cx=0,lh=0;
+  const fst=t=>t.b&&t.i?'bolditalic':t.b?'bold':t.i?'italic':'normal';
+  const flush=()=>{
+    const h=lh||11*0.3528*1.4;
+    if(y+h>B){doc.addPage();y=M}
+    const yb=y+h*0.78;
+    line.forEach(sg=>{
+      doc.setFont('helvetica',fst(sg));doc.setFontSize(sg.pt);doc.setTextColor(...sg.rgb);
+      doc.text(sg.s,sg.x,yb);
+      if(sg.u){doc.setDrawColor(...sg.rgb);doc.setLineWidth(0.2);doc.line(sg.x,yb+0.7,sg.x+sg.w,yb+0.7)}
+    });
+    y+=h;line=[];cx=0;lh=0;
+  };
+  toks.forEach(t=>{
+    if(t.nl){flush();return}
+    const pt=PT[t.z]||11,hh=pt*0.3528*1.4,col=rgb(t.c);
+    doc.setFont('helvetica',fst(t));doc.setFontSize(pt);
+    t.t.replace(/\u00a0/g,' ').split(/(\s+)/).forEach(w=>{
+      if(!w)return;
+      const sp=/^\s+$/.test(w);
+      if(sp&&cx===0)return;
+      const wd=doc.getTextWidth(w);
+      if(!sp&&cx+wd>W&&cx>0)flush();
+      line.push({s:w,x:x+cx,w:wd,pt,b:t.b,i:t.i,u:t.u,rgb:col});
+      cx+=wd;lh=Math.max(lh,hh);
+    });
+  });
+  if(line.length)flush();
+  return y;
+}
+
+async function exportPDF(){
+  if(!st.nome.trim()||!st.cognome.trim()){
+    setMsg('');document.getElementById('msg').style.color='var(--no)';
+    document.getElementById('msg').textContent='Prima scrivi nome e cognome nella scheda 1.';return;
+  }
+  if(!window.jspdf){alert('Libreria PDF non caricata: controlla la connessione.');return}
+  setMsg('Creo il PDF...');
+  const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
+  const PW=210,PH=297,M=15,CW=(PW-2*M-8)/2,B=PH-M;
+  let y=M;
+  doc.setFont('helvetica','bold');doc.setFontSize(18);
+  doc.text(st.titolo||'Senza titolo',M,y+6,{maxWidth:PW-2*M});
+  y+=14;
+  doc.setFont('helvetica','normal');doc.setFontSize(11);
+  doc.text('Alunno: '+st.nome+' '+st.cognome,M,y);
+  doc.text('Data di esecuzione: '+today(),PW-M,y,{align:'right'});
+  y+=4;doc.line(M,y,PW-M,y);y+=8;
+  const xr=M+CW+8;
+  doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(0,0,0);
+  const hl=doc.splitTextToSize(st.colL||'',CW),hr=doc.splitTextToSize(st.colR||'',CW);
+  doc.text(hl,M,y);doc.text(hr,xr,y);
+  y+=Math.max(hl.length,hr.length,1)*6;
+  doc.setLineWidth(0.5);doc.line(M,y-3,PW-M,y-3);doc.setLineWidth(0.2);y+=4;
+
+  for(let i=0;i<st.items.length;i++){
+    const it=st.items[i];
+    let imgH=0,imgW=0,imgObj=null,lk=[];
+    if(it.img){
+      imgObj=await getData(it.img);
+      if(imgObj){imgW=CW;imgH=imgW*imgObj.h/imgObj.w;if(imgH>110){imgH=110;imgW=imgH*imgObj.w/imgObj.h}}
+      else{doc.setFont('helvetica','normal');doc.setFontSize(9);lk=doc.splitTextToSize('[Immagine da link: '+it.img+']',CW)}
+    }
+    if(y+Math.max(imgH,lk.length*4+4,12)>B){doc.addPage();y=M}
+    const y0=y,p0=doc.internal.getCurrentPageInfo().pageNumber;
+    let yl=y0;
+    if(imgObj){doc.addImage(imgObj.d,'JPEG',M,y0,imgW,imgH);yl=y0+imgH}
+    else if(lk.length){doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(0,0,0);doc.text(lk,M,y0+4);yl=y0+lk.length*4+2}
+    const yr=layoutRich(doc,parseRich(it.html),xr,y0,CW,M,B);
+    const p1=doc.internal.getCurrentPageInfo().pageNumber;
+    y=(p1>p0?yr:Math.max(yl,yr))+8;
+    doc.setTextColor(0,0,0);doc.setDrawColor(0,0,0);doc.setFont('helvetica','normal');
+    if(y>B-10&&i<st.items.length-1){doc.addPage();y=M}
+  }
+  doc.save(fname('pdf'));
+  setMsg('PDF creato.');
+}
+
+render();
+</script>
+</body>
+</html>
