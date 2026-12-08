@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menù audio</title>
+<style>
+  :root{--blu:#1d4ed8;--blu-scuro:#1e3a8a;--chiaro:#eff4ff;--testo:#1f2937;}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:transparent;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--testo)}
+  #pulsante{position:absolute;top:8px;left:8px;width:56px;height:56px;border-radius:50%;border:none;background:var(--blu);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,.3);z-index:2}
+  #pulsante:hover{background:var(--blu-scuro)}
+  #pulsante svg{width:28px;height:28px}
+  #pulsante.suona::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:3px solid var(--blu);opacity:.5;animation:pulsa 1.6s infinite}
+  #pulsante.riprendi{background:#dc2626}
+  #pulsante.riprendi::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:3px solid #dc2626;animation:pulsa 1s infinite}
+  @keyframes pulsa{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.35);opacity:0}}
+  #popup{position:absolute;top:72px;left:8px;width:min(340px,calc(100% - 16px));max-height:calc(100% - 80px);overflow:auto;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.35);padding:14px;display:none;z-index:3}
+  #popup.aperto{display:block}
+  .titolo{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .titolo h2{margin:0;font-size:18px}
+  #chiudi{border:none;background:#e5e7eb;border-radius:50%;width:30px;height:30px;font-size:16px;cursor:pointer}
+  #avviso{display:none;background:#fee2e2;color:#991b1b;border-radius:8px;padding:8px;font-size:13px;margin-bottom:10px}
+  .brani{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+  .brano{border:2px solid #d1d5db;background:#fff;border-radius:10px;padding:9px 12px;text-align:left;font-size:15px;cursor:pointer}
+  .brano.attivo{border-color:var(--blu);background:var(--chiaro);font-weight:600}
+  .tempi{display:flex;justify-content:space-between;font-size:13px;font-variant-numeric:tabular-nums;margin-top:2px}
+  #barra{width:100%;accent-color:var(--blu)}
+  .comandi{display:flex;justify-content:space-between;gap:4px;margin:10px 0}
+  .comandi button{flex:1;border:none;border-radius:10px;background:var(--chiaro);color:var(--blu-scuro);height:46px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:10px;gap:1px}
+  .comandi button svg{width:20px;height:20px;fill:currentColor}
+  .comandi button:hover{background:#dbe6ff}
+  .comandi button.on{background:var(--blu);color:#fff}
+  .volume{display:flex;align-items:center;gap:8px;font-size:13px}
+  .volume input{flex:1;accent-color:var(--blu)}
+  #stato{font-size:12px;color:#6b7280;text-align:center;margin-top:8px}
+</style>
+</head>
+<body>
+
+<button id="pulsante" title="Audio" aria-label="Apri menù audio">
+  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
+</button>
+
+<div id="popup" role="dialog" aria-label="Menù audio">
+  <div class="titolo"><h2>🎵 Musica</h2><button id="chiudi" aria-label="Chiudi">✕</button></div>
+  <div id="avviso">Tocca <b>Play</b> per riprendere la musica.</div>
+  <div class="brani" id="brani"></div>
+  <input type="range" id="barra" min="0" max="1000" value="0" step="1">
+  <div class="tempi"><span id="tAttuale">0:00</span><span id="tTotale">0:00</span></div>
+  <div class="comandi">
+    <button id="bRewind" title="Indietro 10 secondi"><svg viewBox="0 0 24 24"><path d="M11 18V6l-8.5 6 8.5 6zm.5-6 8.5 6V6l-8.5 6z"/></svg>-10s</button>
+    <button id="bPlay" title="Play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Play</button>
+    <button id="bPausa" title="Pausa"><svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>Pausa</button>
+    <button id="bStop" title="Stop"><svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>Stop</button>
+    <button id="bForward" title="Avanti 10 secondi"><svg viewBox="0 0 24 24"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/></svg>+10s</button>
+  </div>
+  <div class="volume">🔈 <input type="range" id="volume" min="0" max="100" value="80"> 🔊</div>
+  <div id="stato"></div>
+</div>
+
+<audio id="audio" preload="auto"></audio>
+
+<script>
+const BRANI = [
+  {nome:"Bocca", url:"https://de-stefano.github.io/audio-menu1/audio/bocca.mp3"},
+  {nome:"Sting", url:"https://de-stefano.github.io/audio-menu1/audio/sting.mp3"},
+  {nome:"Aurora – intervista", url:"https://de-stefano.github.io/audio-menu1/audio/aurora-intervista1.mp3"}
+];
+const CHIAVE = "audioMenuGenially_v1";
+
+const audio = document.getElementById("audio");
+const $ = id => document.getElementById(id);
+const pulsante=$("pulsante"), popup=$("popup"), avviso=$("avviso"), barra=$("barra");
+
+/* ---------- stato condiviso (sopravvive al cambio pagina) ---------- */
+let memoria = null;
+function leggi(){
+  try{ const s = localStorage.getItem(CHIAVE); return s ? JSON.parse(s) : memoria; }
+  catch(e){ return memoria; }
+}
+function scrivi(){
+  const s = {brano, tempo: tempoCorrente(), stato, vol: audio.volume, ts: Date.now()};
+  try{ localStorage.setItem(CHIAVE, JSON.stringify(s)); }catch(e){ memoria = s; }
+}
+
+let salvato = leggi() || {brano:0, tempo:0, stato:"stopped", vol:0.8, ts:Date.now()};
+let brano = Math.min(Math.max(salvato.brano|0,0), BRANI.length-1);
+let stato = salvato.stato;            // "playing" | "paused" | "stopped"
+let tempoDaApplicare = salvato.tempo || 0;
+let inAttesaDiTocco = false;
+
+function tempoCorrente(){
+  if(inAttesaDiTocco) return tempoDaApplicare;
+  return audio.readyState > 0 ? audio.currentTime : tempoDaApplicare;
+}
+
+/* ---------- interfaccia ---------- */
+function fmt(s){ s = Math.max(0, Math.floor(s||0)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
+
+function costruisciBrani(){
+  $("brani").innerHTML = "";
+  BRANI.forEach((b,i)=>{
+    const el = document.createElement("button");
+    el.className = "brano" + (i===brano ? " attivo" : "");
+    el.textContent = b.nome;
+    el.onclick = () => scegli(i);
+    $("brani").appendChild(el);
+  });
+}
+
+function aggiornaUI(){
+  document.querySelectorAll(".brano").forEach((el,i)=>el.classList.toggle("attivo", i===brano));
+  $("bPlay").classList.toggle("on", stato==="playing");
+  $("bPausa").classList.toggle("on", stato==="paused");
+  $("bStop").classList.toggle("on", stato==="stopped");
+  pulsante.classList.toggle("suona", stato==="playing" && !inAttesaDiTocco);
+  pulsante.classList.toggle("riprendi", inAttesaDiTocco);
+  avviso.style.display = inAttesaDiTocco ? "block" : "none";
+  $("stato").textContent = BRANI[brano].nome + " — " + ({playing:"in riproduzione",paused:"in pausa",stopped:"fermo"})[stato];
+  const t = tempoCorrente(), d = audio.duration;
+  $("tAttuale").textContent = fmt(t);
+  $("tTotale").textContent = isFinite(d) ? fmt(d) : "0:00";
+  if(isFinite(d) && d>0 && document.activeElement!==barra) barra.value = Math.round(t/d*1000);
+}
+
+/* ---------- caricamento brano ---------- */
+function carica(indice, tempo){
+  brano = indice;
+  tempoDaApplicare = tempo;
+  audio.src = BRANI[brano].url;
+  audio.load();
+  costruisciBrani();
+}
+
+audio.addEventListener("loadedmetadata", () => {
+  if(tempoDaApplicare > 0 && tempoDaApplicare < audio.duration){
+    try{ audio.currentTime = tempoDaApplicare; }catch(e){}
+  }
+  aggiornaUI();
+});
+
+function avvia(){
+  stato = "playing";
+  const p = audio.play();
+  if(p && p.catch) p.catch(() => {            // il browser blocca l'avvio automatico
+    inAttesaDiTocco = true;
+    tempoDaApplicare = audio.currentTime;
+    aggiornaUI();
+  });
+  scrivi(); aggiornaUI();
+}
+
+/* ---------- comandi ---------- */
+function scegli(i){
+  const eraInRiproduzione = stato==="playing";
+  audio.pause();
+  carica(i, 0);
+  stato = eraInRiproduzione ? "playing" : "stopped";
+  if(eraInRiproduzione) avvia();
+  scrivi(); aggiornaUI();
+}
+$("bPlay").onclick = () => {
+  inAttesaDiTocco = false;
+  avvia();
+};
+$("bPausa").onclick = () => { inAttesaDiTocco=false; audio.pause(); stato="paused"; scrivi(); aggiornaUI(); };
+$("bStop").onclick = () => {
+  inAttesaDiTocco=false;
+  audio.pause(); stato="stopped"; scrivi(); aggiornaUI();   // ferma e mantiene il punto; si riparte con Play
+};
+$("bRewind").onclick  = () => { audio.currentTime = Math.max(0, audio.currentTime-10); scrivi(); aggiornaUI(); };
+$("bForward").onclick = () => { if(isFinite(audio.duration)) audio.currentTime = Math.min(audio.duration-0.1, audio.currentTime+10); scrivi(); aggiornaUI(); };
+$("volume").oninput = e => { audio.volume = e.target.value/100; scrivi(); };
+barra.oninput  = () => { if(isFinite(audio.duration)) { audio.currentTime = barra.value/1000*audio.duration; aggiornaUI(); } };
+barra.onchange = () => { scrivi(); barra.blur(); };
+
+audio.addEventListener("ended", () => { stato="stopped"; audio.currentTime=0; scrivi(); aggiornaUI(); });
+audio.addEventListener("timeupdate", aggiornaUI);
+
+pulsante.onclick = () => popup.classList.toggle("aperto");
+$("chiudi").onclick = () => popup.classList.remove("aperto");
+
+/* ---------- salvataggio continuo + uscita dalla pagina ---------- */
+setInterval(() => { if(stato==="playing" && !inAttesaDiTocco) scrivi(); }, 250);
+["pagehide","beforeunload","visibilitychange"].forEach(ev => addEventListener(ev, () => { if(!inAttesaDiTocco) scrivi(); }));
+
+/* ---------- avvio: ripristina la situazione della pagina precedente ---------- */
+audio.volume = (typeof salvato.vol === "number") ? salvato.vol : 0.8;
+$("volume").value = Math.round(audio.volume*100);
+carica(brano, tempoDaApplicare);
+
+if(stato === "playing"){
+  // compensa il tempo trascorso durante il cambio pagina
+  tempoDaApplicare = (salvato.tempo||0) + (Date.now()-(salvato.ts||Date.now()))/1000;
+  audio.addEventListener("loadedmetadata", function una(){
+    audio.removeEventListener("loadedmetadata", una);
+    if(tempoDaApplicare >= audio.duration){ stato="stopped"; tempoDaApplicare=0; audio.currentTime=0; scrivi(); aggiornaUI(); return; }
+    audio.currentTime = tempoDaApplicare;
+    avvia();
+  });
+}
+
+// se l'avvio automatico è stato bloccato, basta un tocco qualsiasi per riprendere
+addEventListener("pointerdown", () => {
+  if(inAttesaDiTocco && stato==="playing"){
+    const elapsed = (Date.now() - (salvato.ts||Date.now()))/1000;
+    inAttesaDiTocco = false;
+    if(isFinite(audio.duration) && tempoDaApplicare >= audio.duration){ tempoDaApplicare = 0; }
+    try{ audio.currentTime = tempoDaApplicare; }catch(e){}
+    avvia();
+  }
+}, true);
+
+aggiornaUI();
+</script>
+</body>
+</html>
