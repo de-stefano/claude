@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motore audio</title>
+<style>html,body{margin:0;height:100%;background:transparent}</style>
+</head>
+<body>
+<audio id="audio" preload="auto"></audio>
+<script>
+/* MOTORE AUDIO: va inserito (piccolo) direttamente nella slide, FUORI dalla finestra popup.
+   Riproduce la musica e obbedisce ai comandi inviati da audio-comandi.html. */
+const CHIAVE = "audioMotore_v2";
+const CHIAVE_CMD = "audioMotore_cmd_v2";
+const audio = document.getElementById("audio");
+
+let bc = null;
+try{ bc = new BroadcastChannel("audioMotoreGenially"); }catch(e){}
+
+let url = "", nome = "", stato = "stopped", tempoDaApplicare = 0, inAttesa = false;
+let memoria = null;
+
+function leggi(){
+  try{ const s = localStorage.getItem(CHIAVE); return s ? JSON.parse(s) : memoria; }
+  catch(e){ return memoria; }
+}
+function tempoCorrente(){
+  if(inAttesa || audio.readyState === 0) return tempoDaApplicare;
+  return audio.currentTime;
+}
+function emetti(){
+  const s = {tipo:"stato", url, nome, stato, tempo:tempoCorrente(),
+             durata: isFinite(audio.duration) ? audio.duration : 0,
+             vol: audio.volume, inAttesa, ts: Date.now()};
+  try{ localStorage.setItem(CHIAVE, JSON.stringify(s)); }catch(e){ memoria = s; }
+  if(bc) bc.postMessage(s);
+}
+
+function caricaBrano(u, n, t){
+  url = u; nome = n; tempoDaApplicare = t;
+  audio.src = u;
+  audio.load();
+}
+audio.addEventListener("loadedmetadata", () => {
+  if(tempoDaApplicare > 0 && tempoDaApplicare < audio.duration){
+    try{ audio.currentTime = tempoDaApplicare; }catch(e){}
+  }
+  emetti();
+});
+
+function avvia(){
+  stato = "playing";
+  const p = audio.play();
+  if(p && p.catch) p.catch(() => {            // il browser blocca l'avvio automatico
+    inAttesa = true;
+    tempoDaApplicare = audio.currentTime;
+    emetti();
+  });
+  emetti();
+}
+
+/* ---------- comandi ricevuti dal telecomando ---------- */
+let ultimoId = "";
+function comando(m){
+  if(!m || m.tipo !== "cmd" || m.id === ultimoId) return;
+  ultimoId = m.id;
+  switch(m.cmd){
+    case "stato":
+      emetti(); break;
+    case "play":
+      inAttesa = false;
+      if(m.url && m.url !== url) caricaBrano(m.url, m.nome || "", 0);
+      if(!url){ emetti(); break; }
+      avvia(); break;
+    case "pausa":
+      inAttesa = false; audio.pause(); stato = "paused"; emetti(); break;
+    case "stop":
+      inAttesa = false; audio.pause(); stato = "stopped"; emetti(); break;   // mantiene il punto
+    case "brano": {
+      const era = stato === "playing";
+      inAttesa = false;
+      audio.pause();
+      caricaBrano(m.url, m.nome || "", 0);
+      stato = era ? "playing" : "stopped";
+      if(era) avvia(); else emetti();
+      break; }
+    case "seek":
+      if(isFinite(audio.duration) && audio.duration > 0 && !inAttesa){
+        audio.currentTime = Math.min(Math.max(m.frac,0),1) * audio.duration; emetti();
+      }
+      break;
+    case "rew":
+      if(!inAttesa){ audio.currentTime = Math.max(0, audio.currentTime - 10); emetti(); } break;
+    case "fwd":
+      if(!inAttesa && isFinite(audio.duration)){ audio.currentTime = Math.min(audio.duration - 0.1, audio.currentTime + 10); emetti(); } break;
+    case "vol":
+      audio.volume = Math.min(Math.max(m.v,0),1); emetti(); break;
+  }
+}
+if(bc) bc.onmessage = e => comando(e.data);
+addEventListener("storage", e => {
+  if(e.key === CHIAVE_CMD && e.newValue){ try{ comando(JSON.parse(e.newValue)); }catch(_){} }
+});
+
+audio.addEventListener("ended", () => { stato = "stopped"; audio.currentTime = 0; emetti(); });
+setInterval(emetti, 250);
+["pagehide","beforeunload","visibilitychange"].forEach(ev => addEventListener(ev, emetti));
+
+/* ---------- avvio: riprende da dove era (cambio pagina del Genially) ---------- */
+const s = leggi();
+audio.volume = (s && typeof s.vol === "number") ? s.vol : 0.8;
+if(s && s.url){
+  let t = s.tempo || 0;
+  stato = s.stato || "stopped";
+  const trascorso = (Date.now() - (s.ts || Date.now())) / 1000;
+  if(stato === "playing" && trascorso > 60){ stato = "paused"; }       // pagina rimasta chiusa a lungo
+  if(stato === "playing") t += trascorso;
+  caricaBrano(s.url, s.nome || "", t);
+  if(stato === "playing"){
+    audio.addEventListener("loadedmetadata", function una(){
+      audio.removeEventListener("loadedmetadata", una);
+      if(t >= audio.duration){ stato = "stopped"; tempoDaApplicare = 0; audio.currentTime = 0; emetti(); return; }
+      audio.currentTime = t;
+      avvia();
+    });
+  }
+}
+
+// se l'avvio automatico è stato bloccato, basta un tocco in questa pagina per riprendere
+addEventListener("pointerdown", () => {
+  if(inAttesa && stato === "playing"){
+    inAttesa = false;
+    try{ audio.currentTime = tempoDaApplicare; }catch(e){}
+    avvia();
+  }
+}, true);
+
+emetti();
+</script>
+</body>
+</html>
