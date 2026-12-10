@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menù audio</title>
+<style>
+  :root{--blu:#1d4ed8;--blu-scuro:#1e3a8a;--chiaro:#eff4ff;--testo:#1f2937;}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:transparent;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--testo)}
+  #player{background:#fff;padding:14px;min-height:100vh}
+  .titolo{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .titolo h2{margin:0;font-size:18px}
+  #avviso{display:none;background:#fee2e2;color:#991b1b;border-radius:8px;padding:8px;font-size:13px;margin-bottom:10px}
+  .brani{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+  .brano{border:2px solid #d1d5db;background:#fff;border-radius:10px;padding:9px 12px;text-align:left;font-size:15px;cursor:pointer}
+  .brano.attivo{border-color:var(--blu);background:var(--chiaro);font-weight:600}
+  .tempi{display:flex;justify-content:space-between;font-size:13px;font-variant-numeric:tabular-nums;margin-top:2px}
+  #barra{width:100%;accent-color:var(--blu)}
+  .comandi{display:flex;justify-content:space-between;gap:4px;margin:10px 0}
+  .comandi button{flex:1;border:none;border-radius:10px;background:var(--chiaro);color:var(--blu-scuro);height:46px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:10px;gap:1px}
+  .comandi button svg{width:20px;height:20px;fill:currentColor}
+  .comandi button:hover{background:#dbe6ff}
+  .comandi button.on{background:var(--blu);color:#fff}
+  .volume{display:flex;align-items:center;gap:8px;font-size:13px}
+  .volume input{flex:1;accent-color:var(--blu)}
+  #stato{font-size:12px;color:#6b7280;text-align:center;margin-top:8px}
+
+  /* area docente */
+  #linkDocente{display:block;margin:14px auto 0;border:none;background:none;color:#9ca3af;font-size:12px;cursor:pointer}
+  #linkDocente:hover{color:var(--blu)}
+  #docente{display:none;margin-top:10px;border-top:2px dashed #d1d5db;padding-top:12px}
+  #docente h3{margin:0 0 8px;font-size:16px}
+  .riga{display:flex;gap:6px;margin-bottom:6px}
+  .riga input{flex:1;min-width:0;padding:8px;border:2px solid #d1d5db;border-radius:8px;font-size:14px}
+  .btn{border:none;border-radius:8px;background:var(--blu);color:#fff;padding:8px 12px;font-size:14px;cursor:pointer}
+  .btn:hover{background:var(--blu-scuro)}
+  .btn.grigio{background:#e5e7eb;color:#1f2937}
+  .btn.rosso{background:#dc2626}
+  #errPwd,#msgDoc{font-size:13px;margin:6px 0}
+  #errPwd{color:#b91c1c}
+  #msgDoc{color:#166534}
+  #elenco .voce{display:flex;align-items:center;gap:6px;background:#f3f4f6;border-radius:8px;padding:6px 8px;margin-bottom:5px;font-size:13px}
+  #elenco .voce span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #elenco .voce button{border:none;background:#fee2e2;color:#991b1b;border-radius:6px;cursor:pointer;padding:4px 8px}
+  .azioni{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .nota{font-size:12px;color:#6b7280;margin-top:8px;line-height:1.4}
+</style>
+</head>
+<body>
+
+<div id="player">
+  <div class="titolo"><h2>🎵 Musica</h2></div>
+  <div id="avviso">Tocca <b>Play</b> per riprendere la musica.</div>
+  <div class="brani" id="brani"></div>
+  <input type="range" id="barra" min="0" max="1000" value="0" step="1">
+  <div class="tempi"><span id="tAttuale">0:00</span><span id="tTotale">0:00</span></div>
+  <div class="comandi">
+    <button id="bRewind" title="Indietro 10 secondi"><svg viewBox="0 0 24 24"><path d="M11 18V6l-8.5 6 8.5 6zm.5-6 8.5 6V6l-8.5 6z"/></svg>-10s</button>
+    <button id="bPlay" title="Play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Play</button>
+    <button id="bPausa" title="Pausa"><svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>Pausa</button>
+    <button id="bStop" title="Stop"><svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>Stop</button>
+    <button id="bForward" title="Avanti 10 secondi"><svg viewBox="0 0 24 24"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/></svg>+10s</button>
+  </div>
+  <div class="volume">🔈 <input type="range" id="volume" min="0" max="100" value="80"> 🔊</div>
+  <div id="stato"></div>
+
+  <button id="linkDocente">🔒 Area docente</button>
+
+  <div id="docente">
+    <!-- login -->
+    <div id="loginBox">
+      <h3>🔒 Area docente</h3>
+      <div class="riga">
+        <input type="password" id="pwd" placeholder="Password" autocomplete="off">
+        <button class="btn" id="bEntra">Entra</button>
+      </div>
+      <div id="errPwd"></div>
+    </div>
+    <!-- gestione brani -->
+    <div id="gestioneBox" style="display:none">
+      <h3>⚙️ Gestione musiche</h3>
+      <div class="riga"><input type="text" id="nNome" placeholder="Nome del brano"></div>
+      <div class="riga">
+        <input type="url" id="nUrl" placeholder="Link diretto al file audio (https://…mp3)">
+        <button class="btn" id="bAggiungi">Aggiungi</button>
+      </div>
+      <div id="elenco"></div>
+      <div class="azioni">
+        <button class="btn" id="bScarica">⬇️ Scarica file aggiornato</button>
+        <button class="btn grigio" id="bRipristina">Ripristina elenco originale</button>
+        <button class="btn grigio" id="bEsci">Esci</button>
+      </div>
+      <div id="msgDoc"></div>
+      <div class="nota">
+        Le modifiche valgono subito su questo dispositivo. Per renderle visibili a tutti gli alunni,
+        clicca <b>Scarica file aggiornato</b> e ricarica il file su GitHub al posto del vecchio.<br>
+        Usa link diretti a un file audio (GitHub Pages, ecc.): i link di YouTube o le pagine di condivisione di Drive non funzionano.
+      </div>
+    </div>
+  </div>
+</div>
+
+<audio id="audio" preload="auto"></audio>
+
+<script>
+/* Elenco brani "ufficiale" del file: viene riscritto da "Scarica file aggiornato" */
+const BRANI_BASE = [
+  {nome:"Bocca", url:"https://de-stefano.github.io/audio-menu1/audio/bocca.mp3"},
+  {nome:"Sting", url:"https://de-stefano.github.io/audio-menu1/audio/sting.mp3"},
+  {nome:"Aurora – intervista", url:"https://de-stefano.github.io/audio-menu1/audio/aurora-intervista1.mp3"}
+];
+const PASSWORD_DOCENTE = "doc2026";
+const CHIAVE = "audioMenuGenially_v1";
+const CHIAVE_BRANI = "audioMenuGenially_brani_v1";
+
+const audio = document.getElementById("audio");
+const $ = id => document.getElementById(id);
+const avviso=$("avviso"), barra=$("barra");
+
+/* ---------- elenco brani (base + eventuali modifiche del docente su questo dispositivo) ---------- */
+let BRANI = BRANI_BASE.map(b=>({...b}));
+try{
+  const s = localStorage.getItem(CHIAVE_BRANI);
+  if(s){ const l = JSON.parse(s); if(Array.isArray(l) && l.length) BRANI = l; }
+}catch(e){}
+function salvaBrani(){
+  try{ localStorage.setItem(CHIAVE_BRANI, JSON.stringify(BRANI)); }catch(e){}
+}
+
+/* ---------- stato condiviso (sopravvive al cambio pagina) ---------- */
+let memoria = null;
+function leggi(){
+  try{ const s = localStorage.getItem(CHIAVE); return s ? JSON.parse(s) : memoria; }
+  catch(e){ return memoria; }
+}
+function scrivi(){
+  const s = {brano, url: BRANI[brano] ? BRANI[brano].url : "", tempo: tempoCorrente(), stato, vol: audio.volume, ts: Date.now()};
+  try{ localStorage.setItem(CHIAVE, JSON.stringify(s)); }catch(e){ memoria = s; }
+}
+
+let salvato = leggi() || {brano:0, tempo:0, stato:"stopped", vol:0.8, ts:Date.now()};
+// ritrova il brano dall'indirizzo (l'elenco potrebbe essere cambiato)
+let brano = BRANI.findIndex(b=>b.url===salvato.url);
+if(brano < 0){ brano = Math.min(Math.max(salvato.brano|0,0), BRANI.length-1); if(salvato.url){ salvato.tempo=0; salvato.stato="stopped"; } }
+let stato = salvato.stato;            // "playing" | "paused" | "stopped"
+let tempoDaApplicare = salvato.tempo || 0;
+let inAttesaDiTocco = false;
+
+function tempoCorrente(){
+  if(inAttesaDiTocco) return tempoDaApplicare;
+  return audio.readyState > 0 ? audio.currentTime : tempoDaApplicare;
+}
+
+/* ---------- interfaccia ---------- */
+function fmt(s){ s = Math.max(0, Math.floor(s||0)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
+
+function costruisciBrani(){
+  $("brani").innerHTML = "";
+  BRANI.forEach((b,i)=>{
+    const el = document.createElement("button");
+    el.className = "brano" + (i===brano ? " attivo" : "");
+    el.textContent = b.nome;
+    el.onclick = () => scegli(i);
+    $("brani").appendChild(el);
+  });
+}
+
+function aggiornaUI(){
+  document.querySelectorAll(".brano").forEach((el,i)=>el.classList.toggle("attivo", i===brano));
+  $("bPlay").classList.toggle("on", stato==="playing");
+  $("bPausa").classList.toggle("on", stato==="paused");
+  $("bStop").classList.toggle("on", stato==="stopped");
+  avviso.style.display = inAttesaDiTocco ? "block" : "none";
+  $("stato").textContent = BRANI[brano].nome + " — " + ({playing:"in riproduzione",paused:"in pausa",stopped:"fermo"})[stato];
+  const t = tempoCorrente(), d = audio.duration;
+  $("tAttuale").textContent = fmt(t);
+  $("tTotale").textContent = isFinite(d) ? fmt(d) : "0:00";
+  if(isFinite(d) && d>0 && document.activeElement!==barra) barra.value = Math.round(t/d*1000);
+}
+
+/* ---------- caricamento brano ---------- */
+function carica(indice, tempo){
+  brano = indice;
+  tempoDaApplicare = tempo;
+  audio.src = BRANI[brano].url;
+  audio.load();
+  costruisciBrani();
+}
+
+audio.addEventListener("loadedmetadata", () => {
+  if(tempoDaApplicare > 0 && tempoDaApplicare < audio.duration){
+    try{ audio.currentTime = tempoDaApplicare; }catch(e){}
+  }
+  aggiornaUI();
+});
+
+function avvia(){
+  stato = "playing";
+  const p = audio.play();
+  if(p && p.catch) p.catch(() => {            // il browser blocca l'avvio automatico
+    inAttesaDiTocco = true;
+    tempoDaApplicare = audio.currentTime;
+    aggiornaUI();
+  });
+  scrivi(); aggiornaUI();
+}
+
+/* ---------- comandi ---------- */
+function scegli(i){
+  const eraInRiproduzione = stato==="playing";
+  audio.pause();
+  carica(i, 0);
+  stato = eraInRiproduzione ? "playing" : "stopped";
+  if(eraInRiproduzione) avvia();
+  scrivi(); aggiornaUI();
+}
+$("bPlay").onclick = () => { inAttesaDiTocco = false; avvia(); };
+$("bPausa").onclick = () => { inAttesaDiTocco=false; audio.pause(); stato="paused"; scrivi(); aggiornaUI(); };
+$("bStop").onclick = () => {
+  inAttesaDiTocco=false;
+  audio.pause(); stato="stopped"; scrivi(); aggiornaUI();   // ferma e mantiene il punto; si riparte con Play
+};
+$("bRewind").onclick  = () => { audio.currentTime = Math.max(0, audio.currentTime-10); scrivi(); aggiornaUI(); };
+$("bForward").onclick = () => { if(isFinite(audio.duration)) audio.currentTime = Math.min(audio.duration-0.1, audio.currentTime+10); scrivi(); aggiornaUI(); };
+$("volume").oninput = e => { audio.volume = e.target.value/100; scrivi(); };
+barra.oninput  = () => { if(isFinite(audio.duration)) { audio.currentTime = barra.value/1000*audio.duration; aggiornaUI(); } };
+barra.onchange = () => { scrivi(); barra.blur(); };
+
+audio.addEventListener("ended", () => { stato="stopped"; audio.currentTime=0; scrivi(); aggiornaUI(); });
+audio.addEventListener("timeupdate", aggiornaUI);
+
+/* ---------- salvataggio continuo + uscita dalla pagina ---------- */
+setInterval(() => { if(stato==="playing" && !inAttesaDiTocco) scrivi(); }, 250);
+["pagehide","beforeunload","visibilitychange"].forEach(ev => addEventListener(ev, () => { if(!inAttesaDiTocco) scrivi(); }));
+
+/* ---------- avvio: ripristina la situazione della pagina precedente ---------- */
+audio.volume = (typeof salvato.vol === "number") ? salvato.vol : 0.8;
+$("volume").value = Math.round(audio.volume*100);
+carica(brano, tempoDaApplicare);
+
+if(stato === "playing"){
+  // compensa il tempo trascorso durante il cambio pagina
+  tempoDaApplicare = (salvato.tempo||0) + (Date.now()-(salvato.ts||Date.now()))/1000;
+  audio.addEventListener("loadedmetadata", function una(){
+    audio.removeEventListener("loadedmetadata", una);
+    if(tempoDaApplicare >= audio.duration){ stato="stopped"; tempoDaApplicare=0; audio.currentTime=0; scrivi(); aggiornaUI(); return; }
+    audio.currentTime = tempoDaApplicare;
+    avvia();
+  });
+}
+
+// se l'avvio automatico è stato bloccato, basta un tocco qualsiasi per riprendere
+addEventListener("pointerdown", () => {
+  if(inAttesaDiTocco && stato==="playing"){
+    inAttesaDiTocco = false;
+    if(isFinite(audio.duration) && tempoDaApplicare >= audio.duration){ tempoDaApplicare = 0; }
+    try{ audio.currentTime = tempoDaApplicare; }catch(e){}
+    avvia();
+  }
+}, true);
+
+/* ================= AREA DOCENTE ================= */
+function mostraElenco(){
+  const box = $("elenco");
+  box.innerHTML = "";
+  BRANI.forEach((b,i)=>{
+    const v = document.createElement("div");
+    v.className = "voce";
+    const t = document.createElement("span");
+    t.textContent = b.nome + " — " + b.url;
+    t.title = b.url;
+    const x = document.createElement("button");
+    x.textContent = "🗑";
+    x.title = "Elimina";
+    x.onclick = () => elimina(i);
+    v.appendChild(t); v.appendChild(x);
+    box.appendChild(v);
+  });
+}
+function msg(t){ $("msgDoc").textContent = t; }
+
+$("linkDocente").onclick = () => {
+  const d = $("docente");
+  d.style.display = d.style.display==="block" ? "none" : "block";
+  if(d.style.display==="block" && $("loginBox").style.display!=="none") $("pwd").focus();
+};
+function entra(){
+  if($("pwd").value === PASSWORD_DOCENTE){
+    $("errPwd").textContent = "";
+    $("pwd").value = "";
+    $("loginBox").style.display = "none";
+    $("gestioneBox").style.display = "block";
+    mostraElenco();
+  }else{
+    $("errPwd").textContent = "Password errata.";
+  }
+}
+$("bEntra").onclick = entra;
+$("pwd").addEventListener("keydown", e => { if(e.key==="Enter") entra(); });
+$("bEsci").onclick = () => {
+  $("gestioneBox").style.display = "none";
+  $("loginBox").style.display = "block";
+  $("docente").style.display = "none";
+  msg("");
+};
+
+$("bAggiungi").onclick = () => {
+  const nome = $("nNome").value.trim();
+  const url = $("nUrl").value.trim();
+  if(!nome || !/^https?:\/\//i.test(url)){ msg("Inserisci un nome e un link che inizi con https://"); return; }
+  BRANI.push({nome, url});
+  salvaBrani();
+  $("nNome").value = ""; $("nUrl").value = "";
+  costruisciBrani(); mostraElenco(); aggiornaUI();
+  msg("Brano aggiunto.");
+};
+
+function elimina(i){
+  if(BRANI.length <= 1){ msg("Deve restare almeno un brano."); return; }
+  const url = BRANI[brano].url;
+  BRANI.splice(i,1);
+  salvaBrani();
+  const nuovo = BRANI.findIndex(b=>b.url===url);
+  if(nuovo >= 0){ brano = nuovo; }
+  else{ audio.pause(); stato="stopped"; carica(0,0); scrivi(); }
+  costruisciBrani(); mostraElenco(); aggiornaUI();
+  msg("Brano eliminato.");
+}
+
+$("bRipristina").onclick = () => {
+  try{ localStorage.removeItem(CHIAVE_BRANI); }catch(e){}
+  BRANI = BRANI_BASE.map(b=>({...b}));
+  audio.pause(); stato="stopped"; carica(0,0); scrivi();
+  mostraElenco(); aggiornaUI();
+  msg("Elenco originale ripristinato.");
+};
+
+/* genera una copia di questo stesso file con l'elenco attuale scritto dentro */
+$("bScarica").onclick = async () => {
+  try{
+    let src;
+    try{ src = await (await fetch(location.href)).text(); }
+    catch(e){ src = "<!DOCTYPE html>\n" + document.documentElement.outerHTML; }
+    const nuovo = "const BRANI_BASE = " + JSON.stringify(BRANI, null, 2) + ";";
+    const out = src.replace(/const BRANI_BASE = \[[\s\S]*?\];/, () => nuovo);
+    const blob = new Blob([out], {type:"text/html"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "audio-menu-genially.html";
+    document.body.appendChild(a); a.click(); a.remove();
+    msg("File scaricato: caricalo su GitHub al posto del vecchio.");
+  }catch(e){
+    msg("Download non riuscito in questa finestra. Apri il link del file direttamente nel browser (fuori da Genially) e riprova.");
+  }
+};
+
+aggiornaUI();
+</script>
+</body>
+</html>
