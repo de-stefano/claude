@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alla scoperta della Cina – Esercizi</title>
+<style>
+  :root {
+    --rosso: #8b1e1e;
+    --oro: #e8a014;
+    --crema: #fbf6ea;
+    --blu: #1f4e79;
+    --verde: #2e6b4f;
+    --testo: #282420;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: var(--crema);
+    color: var(--testo);
+    font-size: 19px;
+    line-height: 1.5;
+  }
+  header.top {
+    background: var(--rosso);
+    color: #fff;
+    text-align: center;
+    padding: 18px 12px 14px;
+    border-bottom: 8px solid var(--oro);
+  }
+  header.top h1 { margin: 0; font-size: 2rem; letter-spacing: 1px; }
+  header.top p { margin: 4px 0 0; color: #ffe9c4; font-size: 1rem; }
+  main { max-width: 900px; margin: 0 auto; padding: 22px 14px 60px; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .card {
+    background: #fff;
+    border: 3px solid var(--rosso);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 6px 0 #e0d3b6;
+    margin-bottom: 20px;
+  }
+  h2 { margin-top: 0; color: var(--rosso); }
+  label { display: block; font-weight: 700; margin: 14px 0 4px; }
+  input[type=text], textarea {
+    width: 100%;
+    font: inherit;
+    padding: 12px 14px;
+    border: 3px solid #cdbf9f;
+    border-radius: 12px;
+    background: #fffdf8;
+  }
+  input[type=text]:focus, textarea:focus { outline: none; border-color: var(--blu); }
+  textarea { min-height: 170px; resize: vertical; }
+  button {
+    font: inherit;
+    font-weight: 700;
+    border: none;
+    border-radius: 14px;
+    padding: 12px 22px;
+    cursor: pointer;
+    background: var(--rosso);
+    color: #fff;
+    box-shadow: 0 4px 0 #5c1212;
+  }
+  button:hover { filter: brightness(1.1); }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #5c1212; }
+  button.sec { background: var(--blu); box-shadow: 0 4px 0 #123556; }
+  button.ok { background: var(--verde); box-shadow: 0 4px 0 #1b4430; }
+  button:disabled { background: #b9b2a0; box-shadow: 0 4px 0 #8f897a; cursor: not-allowed; filter: none; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: space-between; margin-top: 18px; }
+  .msg { color: #b3261e; font-weight: 700; min-height: 1.5em; margin-top: 10px; }
+
+  button.out { background: transparent; color: #8b1e1e; box-shadow: none; border: 3px solid #8b1e1e; padding: 8px 18px; font-size: .95rem; }
+  button.out:hover { background: #fdecec; filter: none; }
+  button.peric { background: #b3261e; box-shadow: 0 4px 0 #7a1812; }
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(40,36,32,.65); z-index: 50; align-items: center; justify-content: center; padding: 16px; }
+  .overlay.open { display: flex; }
+  .dialogo { max-width: 520px; width: 100%; margin: 0; }
+  .dialogo .col { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+  .report .nonsvolta { color: #7a7466; font-style: italic; }
+  .report .voce.nonrisp { border-left-color: #b9b2a0; }
+
+  /* menu */
+  .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 680px) { .menu-grid { grid-template-columns: 1fr; } }
+  .menu-item { text-align: center; }
+  .menu-item .num {
+    width: 64px; height: 64px; line-height: 64px; border-radius: 50%;
+    background: var(--oro); color: #fff; font-size: 2rem; font-weight: 800; margin: 0 auto 10px;
+  }
+  .badge { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: .85rem; font-weight: 700; background: #eee3c8; margin-bottom: 12px; }
+  .badge.fatto { background: #cfe8d9; color: var(--verde); }
+
+  /* progress */
+  .progress { display: flex; gap: 6px; margin-bottom: 16px; }
+  .progress span { flex: 1; height: 12px; border-radius: 8px; background: #e6dcc3; }
+  .progress span.done { background: var(--oro); }
+  .progress span.now { background: var(--rosso); }
+  .scheda-num { font-weight: 800; color: var(--blu); text-transform: uppercase; letter-spacing: 1px; font-size: .9rem; }
+  .domanda { font-size: 1.35rem; font-weight: 700; margin: 8px 0 16px; }
+
+  /* esercizio 2 */
+  .affermazione { font-size: 1.35rem; font-weight: 600; margin: 8px 0 20px; line-height: 1.8; }
+  .gap {
+    display: inline-block; min-width: 130px; padding: 0 12px; text-align: center;
+    border-bottom: 4px solid var(--oro); background: #fff4d6; border-radius: 8px; color: var(--rosso); font-weight: 800;
+  }
+  .opzioni { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  @media (min-width: 700px) { .opzioni { grid-template-columns: repeat(5, 1fr); } }
+  .opzioni button {
+    background: #fff; color: var(--testo); border: 3px solid var(--blu);
+    box-shadow: 0 4px 0 #b8c8d8; padding: 12px 6px; font-size: 1rem;
+  }
+  .opzioni button.sel { background: var(--blu); color: #fff; box-shadow: 0 4px 0 #123556; }
+
+  /* report */
+  .report h3 { color: var(--rosso); border-bottom: 3px solid var(--oro); padding-bottom: 4px; margin-top: 28px; }
+  .report .dati { background: #fff4d6; border-radius: 12px; padding: 12px 16px; }
+  .report .voce { margin: 14px 0; padding: 10px 14px; border-left: 6px solid var(--oro); background: #fffdf8; page-break-inside: avoid; }
+  .report .q { font-weight: 700; }
+  .report .r { white-space: pre-wrap; margin-top: 4px; }
+  .report .giusta { border-left-color: var(--verde); }
+  .report .sbagliata { border-left-color: #b3261e; }
+  .report .scelta { font-weight: 800; color: var(--rosso); text-decoration: underline; }
+  .report .esito-ok { color: var(--verde); font-weight: 800; }
+  .report .esito-no { color: #b3261e; font-weight: 800; }
+  .report .punteggio { font-size: 1.3rem; font-weight: 800; color: var(--blu); }
+
+  @media print {
+    body { background: #fff; font-size: 14px; }
+    header.top, .no-print { display: none !important; }
+    .card { border: none; box-shadow: none; padding: 0; }
+    main { padding: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>Alla scoperta della Cina</h1>
+  <p>Aspetti economici, culturali e politici</p>
+</header>
+
+<main>
+
+  <!-- SCHEDA DATI -->
+  <section id="s-start" class="screen active">
+    <div class="card">
+      <h2>Chi sei?</h2>
+      <label for="nome">Nome</label>
+      <input type="text" id="nome" autocomplete="off">
+      <label for="cognome">Cognome</label>
+      <input type="text" id="cognome" autocomplete="off">
+      <label for="classe">Classe</label>
+      <input type="text" id="classe" autocomplete="off" placeholder="Per esempio: 3A">
+      <div class="msg" id="msg-start"></div>
+      <div class="row" style="justify-content:flex-end">
+        <button id="btn-start">Inizia →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MENU -->
+  <section id="s-menu" class="screen">
+    <div class="card">
+      <h2 id="saluto">Ciao!</h2>
+      <p>Scegli l’esercizio da svolgere. Ogni volta che lo inizi le schede cambiano.</p>
+    </div>
+    <div class="menu-grid">
+      <div class="card menu-item">
+        <div class="num">1</div>
+        <h2>Domande aperte</h2>
+        <div class="badge" id="badge1">Da fare</div>
+        <p>10 schede, ognuna con una domanda a cui rispondere con parole tue.</p>
+        <button id="btn-ex1">Inizia</button>
+      </div>
+      <div class="card menu-item">
+        <div class="num">2</div>
+        <h2>Completa l’affermazione</h2>
+        <div class="badge" id="badge2">Da fare</div>
+        <p>10 schede, ognuna con un’affermazione da completare scegliendo la parola chiave giusta.</p>
+        <button id="btn-ex2">Inizia</button>
+      </div>
+    </div>
+    <div class="row" style="justify-content:center">
+      <button class="ok" id="btn-vai-report" disabled>Vedi e salva il report</button>
+    </div>
+  </section>
+
+  <!-- ESERCIZIO 1 -->
+  <section id="s-ex1" class="screen">
+    <div class="card">
+      <div class="progress" id="prog1"></div>
+      <div class="scheda-num" id="num1"></div>
+      <div class="domanda" id="dom1"></div>
+      <textarea id="risp1" placeholder="Scrivi qui la tua risposta…"></textarea>
+      <div class="msg" id="msg1"></div>
+      <div class="row">
+        <button class="sec" id="prev1">← Indietro</button>
+        <button id="next1">Avanti →</button>
+      </div>
+      <div class="row" style="justify-content:center">
+        <button class="out" id="esci1">✕ Esci dall’esercizio</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ESERCIZIO 2 -->
+  <section id="s-ex2" class="screen">
+    <div class="card">
+      <div class="progress" id="prog2"></div>
+      <div class="scheda-num" id="num2"></div>
+      <div class="affermazione" id="aff2"></div>
+      <div class="opzioni" id="opz2"></div>
+      <div class="msg" id="msg2"></div>
+      <div class="row">
+        <button class="sec" id="prev2">← Indietro</button>
+        <button id="next2">Avanti →</button>
+      </div>
+      <div class="row" style="justify-content:center">
+        <button class="out" id="esci2">✕ Esci dall’esercizio</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- REPORT -->
+  <section id="s-report" class="screen">
+    <div class="card report" id="report-area"></div>
+    <div class="row no-print">
+      <button class="sec" id="btn-menu">← Torna al menu</button>
+      <button class="ok" id="btn-pdf">🖨️ Stampa / Salva in PDF</button>
+      <button id="btn-scarica">⬇️ Scarica il report</button>
+    </div>
+  </section>
+
+</main>
+
+<div class="overlay" id="overlay">
+  <div class="card dialogo">
+    <h2>Vuoi uscire dall’esercizio?</h2>
+    <p id="dlg-testo"></p>
+    <div class="col">
+      <button class="sec" id="dlg-continua">Continua l’esercizio</button>
+      <button class="ok" id="dlg-report">Termina e vai al report</button>
+      <button class="peric" id="dlg-menu">Torna al menu senza salvare</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ BANCA DOMANDE: ESERCIZIO 1 (risposta aperta) ============ */
+const DOMANDE = [
+  "Perché nell’Ottocento la Cina si era indebolita e quali Paesi occuparono alcune sue zone?",
+  "Che cosa accadde in Cina nel 1911 e da chi fu guidato il nuovo governo repubblicano?",
+  "Quali erano i due movimenti che si svilupparono in Cina dopo la fine dell’impero? Da chi erano guidati?",
+  "Che cos’è stata la «lunga marcia» di Mao?",
+  "Che cosa fecero Chiang Kai-Shek e Mao Tse-Tung quando i Giapponesi invasero la Cina?",
+  "Che cosa accadde nel 1949 e come furono chiamate la Cina e Taiwan?",
+  "Che cos’è il «libretto rosso» e chi lo leggeva?",
+  "Come era organizzata l’economia della Cina di Mao?",
+  "Che cos’è stato il «grande balzo» e perché fu un disastro?",
+  "Che cos’è stata la rivoluzione culturale e come furono trattati i professionisti e gli insegnanti?",
+  "Che cosa significa monopartitismo? Come funzionano le elezioni in Cina?",
+  "Che cosa accadde in piazza Tienanmen nel 1989?",
+  "Perché Hong Kong è tornata alla Cina nel 1997? Che cosa significa «un paese, due sistemi»?",
+  "Perché sono nate le proteste a Hong Kong del 2019-2020?",
+  "Che cosa accadde a Macao nel 1999?",
+  "Perché il rapporto tra Cina e Taiwan è fonte di preoccupazione?",
+  "In che modo la Cina influenza l’economia mondiale? Fai almeno due esempi.",
+  "Perché molte industrie europee delocalizzano in Cina?",
+  "Secondo te la Cina è una minaccia o un’opportunità per l’Europa? Spiega vantaggi e svantaggi.",
+  "Quali problemi di inquinamento ha la Cina e perché riguardano anche il resto del mondo?",
+  "Perché in Cina ci sono blackout elettrici e razionamento dell’energia?",
+  "Per la Cina il problema del petrolio non è il costo ma trovarlo. Spiega perché.",
+  "Che cosa sono le sabbie bituminose e perché è difficile ricavarne petrolio?",
+  "Confronta petrolio, gas e carbone: quale costa meno e quale inquina di più?",
+  "Perché trasportare il gas è più difficile e costoso che trasportare il petrolio? Come si trasporta via mare?",
+  "Perché la Cina usa molto il carbone? Quali rischi corrono i minatori?",
+  "Come sono i risultati degli studenti cinesi nei test dell’OCSE e che cosa hanno fatto 200 licei americani?",
+  "Che cos’è il «metodo Singapore»?",
+  "Perché in Cina la scuola buona costa cara e come fanno le famiglie a pagarla?",
+  "Chi era Confucio e quali regole di comportamento indicò?",
+  "Che cosa sono lo yin e lo yang? Fai un esempio.",
+  "In che modo il pensiero di Confucio aiuta a spiegare il comportamento dei cinesi di oggi?",
+  "Perché il Tibet è così importante per la Cina? Indica almeno tre motivi.",
+  "Che cosa accadde in Tibet nel 1959 e dove vive oggi il Dalai Lama?",
+  "Che cosa accadde ai templi e ai monasteri tibetani durante la rivoluzione culturale?",
+  "Che cos’è la ferrovia Golmud-Lhasa e perché è speciale?",
+  "Perché la cultura tibetana è minacciata?",
+  "Come funziona la censura su internet in Cina? Fai degli esempi.",
+  "Com’è la vita degli operai nelle fabbriche cinesi? Pensa agli orari, alle paghe e al sindacato.",
+  "Perché alcune imprese italiane, come Radici e Natuzzi, aprono fabbriche in Cina? Che cosa resta in Italia?",
+  "Che cos’è il manifatturiero e perché ha messo in crisi il distretto della sedia di Manzano?",
+  "Che cosa accadde nel 2005 tra Airbus e la Cina e a quale condizione fu firmato l’accordo?",
+  "Che cos’era la politica del «figlio unico»? Quando fu interrotta?",
+  "Quali conseguenze ha avuto la politica del figlio unico sulla popolazione cinese?",
+  "Perché in Cina il lavoro minorile è un problema difficile da denunciare?"
+];
+
+/* ============ BANCA AFFERMAZIONI: ESERCIZIO 2 (parola chiave) ============ */
+/* t = affermazione con ____ ; a = parola chiave corretta ; c = categoria (per scegliere distrattori simili) */
+const AFFERMAZIONI = [
+  /* anni e numeri */
+  {t:"La Repubblica popolare cinese nacque nel ____, con la vittoria dei comunisti di Mao.", a:"1949", c:"num"},
+  {t:"Il governo repubblicano guidato da un medico progressista cominciò a governare nel ____.", a:"1911", c:"num"},
+  {t:"Nel ____ la Cina fu invasa dai Giapponesi, che conquistarono zone della costa.", a:"1931", c:"num"},
+  {t:"La protesta degli studenti in piazza Tienanmen, repressa dai carri armati, avvenne nel ____.", a:"1989", c:"num"},
+  {t:"Hong Kong è tornata alla Cina nel ____.", a:"1997", c:"num"},
+  {t:"Hong Kong rimase sotto l’amministrazione britannica per ____.", a:"155 anni", c:"num"},
+  {t:"Prima di passare alla Cina nel 1999, Macao è stata sotto il controllo portoghese per ____.", a:"442 anni", c:"num"},
+  {t:"La politica del «figlio unico» fu introdotta nel ____.", a:"1979", c:"num"},
+  {t:"Mao Tse-Tung morì nel ____.", a:"1976", c:"num"},
+  {t:"Il Tibet fu annesso definitivamente come regione autonoma nel ____.", a:"1965", c:"num"},
+  {t:"Il Dalai Lama fuggì in esilio in India nel ____.", a:"1959", c:"num"},
+  {t:"Hong Kong conserva il suo statuto speciale fino al ____.", a:"2047", c:"num"},
+  {t:"Nel 2018 i cinesi con accesso a internet erano ____ di persone.", a:"800 milioni", c:"num"},
+  {t:"Il «grande balzo» provocò, secondo alcune stime, ____ di morti in tre anni.", a:"20 milioni", c:"num"},
+  {t:"In Tibet abitano solo ____ di persone, lo 0,5% della popolazione cinese.", a:"6 milioni", c:"num"},
+  {t:"Durante la rivoluzione culturale in Tibet furono uccisi ____ di tibetani, un quinto della popolazione.", a:"1,2 milioni", c:"num"},
+  {t:"In Cina ci sono oggi ____ ogni 100 ragazze, mentre la media mondiale è di 105 maschi.", a:"130 ragazzi", c:"num"},
+  {t:"Gli incidenti nelle miniere cinesi causano ogni anno circa ____ morti.", a:"6.000", c:"num"},
+  /* persone e popoli */
+  {t:"Il leader dei comunisti cinesi che governò la Cina dal 1949 era ____.", a:"Mao Tse-Tung", c:"pers"},
+  {t:"Il leader nazionalista che, sconfitto dai comunisti, fuggì sull’isola di Taiwan era ____.", a:"Chiang Kai-Shek", c:"pers"},
+  {t:"Il presidente cinese che nel 1979 espresse il principio «Un paese, due sistemi» era ____.", a:"Deng Xiaoping", c:"pers"},
+  {t:"Il filosofo, contemporaneo di Buddha, che indicò regole di comportamento pubblico e privato è ____.", a:"Confucio", c:"pers"},
+  {t:"La massima autorità spirituale tibetana, fuggita in esilio, è il ____.", a:"Dalai Lama", c:"pers"},
+  {t:"Il giornalista che per primo diffuse con un blog le notizie sul massacro di Tienanmen era ____.", a:"An Ti", c:"pers"},
+  {t:"L’etnia cinese dominante, che con la sua immigrazione schiaccia il Tibet, è quella degli ____.", a:"Han", c:"pers"},
+  /* aziende e organizzazioni */
+  {t:"Il gruppo italiano numero uno al mondo nei macchinari tessili, con uno stabilimento a Shanghai, è la ____.", a:"Radici", c:"org"},
+  {t:"L’azienda italiana di divani che produce a Shanghai ma tiene in Italia il Centro Stile è la ____.", a:"Natuzzi", c:"org"},
+  {t:"Nel 2005 ____ ha venduto alla Cina 150 aerei A320 in un colpo solo.", a:"Airbus", c:"org"},
+  {t:"La multinazionale che ha chiuso il blog sul massacro di Tienanmen è la ____.", a:"Microsoft", c:"org"},
+  {t:"L’____ compila ogni anno la graduatoria dei risultati scolastici dei 30 Paesi più industrializzati.", a:"OCSE", c:"org"},
+  {t:"L’organizzazione mondiale della sanità, in sigla ____, calcola che l’inquinamento uccide 800.000 persone l’anno.", a:"OMS", c:"org"},
+  {t:"All’____ siede la Repubblica Popolare Cinese e non più Taiwan.", a:"Onu", c:"org"},
+  /* luoghi */
+  {t:"Chiang Kai-Shek fuggì sull’isola di ____.", a:"Taiwan", c:"luogo"},
+  {t:"Nel 1997 è tornata alla Cina, dopo l’amministrazione britannica, la città di ____.", a:"Hong Kong", c:"luogo"},
+  {t:"Nel dicembre 1999, dopo il controllo portoghese, è passata alla Cina la città di ____.", a:"Macao", c:"luogo"},
+  {t:"La piazza di Pechino occupata dagli studenti nel 1989 è piazza ____.", a:"Tienanmen", c:"luogo"},
+  {t:"La capitale del Tibet è ____.", a:"Lhasa", c:"luogo"},
+  {t:"Il Dalai Lama vive ancora oggi in esilio nella città di ____.", a:"Dharamsala", c:"luogo"},
+  {t:"Il maggior fornitore di petrolio della Cina è l’____.", a:"Iran", c:"luogo"},
+  {t:"Il Paese che nell’Ottocento occupò la Corea e l’isola di Taiwan è il ____.", a:"Giappone", c:"luogo"},
+  {t:"La ferrovia più alta del mondo collega Lhasa a ____.", a:"Golmud", c:"luogo"},
+  {t:"Il palazzo sacro di Lhasa, un tempo sede del Dalai Lama, è il ____.", a:"Potala", c:"luogo"},
+  {t:"Per il legname cinese si distruggono ogni anno, nell’____, foreste grandi come la Svizzera.", a:"Indonesia", c:"luogo"},
+  {t:"Il distretto friulano della sedia, in crisi per la concorrenza cinese, è quello di ____.", a:"Manzano", c:"luogo"},
+  {t:"Il «metodo ____» è stato copiato da 200 licei americani per la matematica e le scienze.", a:"Singapore", c:"luogo"},
+  /* concetti */
+  {t:"In Cina governa un solo partito: questo sistema si chiama ____.", a:"monopartitismo", c:"conc"},
+  {t:"Il ripiegamento dell’esercito di Mao verso l’interno fu ricordato come la «____».", a:"lunga marcia", c:"conc"},
+  {t:"Il tentativo di Mao di trasformare l’economia da agricola a industriale è il «grande ____».", a:"balzo", c:"conc"},
+  {t:"La campagna contro la cultura e i professori, iniziata dalle Università, è la rivoluzione ____.", a:"culturale", c:"conc"},
+  {t:"Il principio proposto per Hong Kong è «Un paese, ____ sistemi».", a:"due", c:"conc"},
+  {t:"Spostare le fabbriche in Cina, dove la manodopera costa meno, si chiama ____.", a:"delocalizzazione", c:"conc"},
+  {t:"Il «petrolio sporco» simile al catrame si ricava dalle sabbie ____.", a:"bituminose", c:"conc"},
+  {t:"Fra tutti i combustibili il ____ è il più tossico ed è una delle principali ricchezze della Cina.", a:"carbone", c:"conc"},
+  {t:"Per tornare allo stato gassoso, il gas liquefatto passa nei ____.", a:"rigassificatori", c:"conc"},
+  {t:"L’ideologia che chiede rispetto dell’ordine e della gerarchia è il ____.", a:"confucianesimo", c:"conc"},
+  {t:"Lo yin e lo ____ sono i due aspetti opposti e complementari della natura.", a:"yang", c:"conc"},
+  {t:"L’antologia di citazioni di Mao è detta «libretto ____».", a:"rosso", c:"conc"},
+  {t:"La politica che limitava le nascite in Cina era detta del «figlio ____».", a:"unico", c:"conc"},
+  {t:"In molte fabbriche cinesi gli operai non hanno il diritto di ____.", a:"sciopero", c:"conc"},
+  {t:"Per la Cina il Tibet è una zona ____ strategica per la difesa del territorio a nord.", a:"cuscinetto", c:"conc"}
+];
+
+/* ============ UTILITÀ ============ */
+const $ = id => document.getElementById(id);
+const N = 10;
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function show(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  $(id).classList.add("active");
+  window.scrollTo(0, 0);
+}
+
+/* ============ STATO ============ */
+let alunno = { nome: "", cognome: "", classe: "" };
+let ex1 = null;   // { items:[{q, r}], i, fatto }
+let ex2 = null;   // { items:[{t, a, opts, scelta}], i, fatto }
+let prima1 = null, prima2 = null;   // risultato precedente, da ripristinare se si esce senza salvare
+let aperto = 0;                     // esercizio da cui si sta uscendo (1 o 2)
+
+/* ============ SCHEDA DATI ============ */
+$("btn-start").onclick = () => {
+  const n = $("nome").value.trim(), c = $("cognome").value.trim(), cl = $("classe").value.trim();
+  if (!n || !c || !cl) {
+    $("msg-start").textContent = "Compila nome, cognome e classe per continuare.";
+    return;
+  }
+  $("msg-start").textContent = "";
+  alunno = { nome: n, cognome: c, classe: cl };
+  $("saluto").textContent = "Ciao " + n + "!";
+  aggiornaMenu();
+  show("s-menu");
+};
+
+/* ============ MENU ============ */
+function aggiornaMenu() {
+  const f1 = ex1 && ex1.fatto, f2 = ex2 && ex2.fatto;
+  $("badge1").textContent = f1 ? "Completato ✓" : "Da fare";
+  $("badge1").className = "badge" + (f1 ? " fatto" : "");
+  $("badge2").textContent = f2 ? "Completato ✓" : "Da fare";
+  $("badge2").className = "badge" + (f2 ? " fatto" : "");
+  $("btn-ex1").textContent = f1 ? "Rifai (nuove domande)" : "Inizia";
+  $("btn-ex2").textContent = f2 ? "Rifai (nuove affermazioni)" : "Inizia";
+  $("btn-vai-report").disabled = !(f1 || f2);
+}
+$("btn-ex1").onclick = startEx1;
+$("btn-ex2").onclick = startEx2;
+$("btn-vai-report").onclick = mostraReport;
+
+function barra(idBarra, i) {
+  const el = $(idBarra);
+  el.innerHTML = "";
+  for (let k = 0; k < N; k++) {
+    const s = document.createElement("span");
+    if (k < i) s.className = "done";
+    else if (k === i) s.className = "now";
+    el.appendChild(s);
+  }
+}
+
+/* ============ ESERCIZIO 1 ============ */
+function startEx1() {
+  prima1 = ex1;
+  const scelte = shuffle(DOMANDE).slice(0, N);
+  ex1 = { items: scelte.map(q => ({ q: q, r: "" })), i: 0, fatto: false };
+  renderEx1();
+  show("s-ex1");
+}
+function renderEx1() {
+  const it = ex1.items[ex1.i];
+  barra("prog1", ex1.i);
+  $("num1").textContent = "Scheda " + (ex1.i + 1) + " di " + N;
+  $("dom1").textContent = it.q;
+  $("risp1").value = it.r;
+  $("msg1").textContent = "";
+  $("prev1").style.visibility = ex1.i === 0 ? "hidden" : "visible";
+  $("next1").textContent = ex1.i === N - 1 ? "Termina e vai al report ✓" : "Avanti →";
+  $("risp1").focus();
+}
+$("risp1").addEventListener("input", () => { ex1.items[ex1.i].r = $("risp1").value; });
+$("prev1").onclick = () => { ex1.i--; renderEx1(); };
+$("next1").onclick = () => {
+  if (!ex1.items[ex1.i].r.trim()) {
+    $("msg1").textContent = "Scrivi una risposta prima di continuare.";
+    return;
+  }
+  if (ex1.i === N - 1) {
+    ex1.fatto = true;
+    aggiornaMenu();
+    mostraReport();
+  } else {
+    ex1.i++;
+    renderEx1();
+  }
+};
+
+/* ============ ESERCIZIO 2 ============ */
+function creaOpzioni(item) {
+  const uniche = arr => Array.from(new Set(arr));
+  const stesse = uniche(shuffle(AFFERMAZIONI.filter(x => x.c === item.c && x.a !== item.a).map(x => x.a)));
+  const altre = uniche(shuffle(AFFERMAZIONI.filter(x => x.c !== item.c && x.a !== item.a).map(x => x.a)));
+  const distrattori = stesse.slice(0, 9);
+  for (const o of altre) {
+    if (distrattori.length >= 9) break;
+    if (!distrattori.includes(o)) distrattori.push(o);
+  }
+  return shuffle([item.a].concat(distrattori));
+}
+function startEx2() {
+  prima2 = ex2;
+  const scelte = shuffle(AFFERMAZIONI).slice(0, N);
+  ex2 = {
+    items: scelte.map(x => ({ t: x.t, a: x.a, opts: creaOpzioni(x), scelta: null })),
+    i: 0,
+    fatto: false
+  };
+  renderEx2();
+  show("s-ex2");
+}
+function disegnaAffermazione() {
+  const it = ex2.items[ex2.i];
+  const parti = it.t.split("____");
+  const box = $("aff2");
+  box.innerHTML = "";
+  box.appendChild(document.createTextNode(parti[0]));
+  const gap = document.createElement("span");
+  gap.className = "gap";
+  gap.textContent = it.scelta || "\u00A0";
+  box.appendChild(gap);
+  box.appendChild(document.createTextNode(parti[1] || ""));
+}
+function renderEx2() {
+  const it = ex2.items[ex2.i];
+  barra("prog2", ex2.i);
+  $("num2").textContent = "Scheda " + (ex2.i + 1) + " di " + N;
+  disegnaAffermazione();
+  const box = $("opz2");
+  box.innerHTML = "";
+  it.opts.forEach(o => {
+    const b = document.createElement("button");
+    b.textContent = o;
+    if (it.scelta === o) b.className = "sel";
+    b.onclick = () => {
+      it.scelta = o;
+      box.querySelectorAll("button").forEach(x => x.classList.remove("sel"));
+      b.classList.add("sel");
+      disegnaAffermazione();
+      $("msg2").textContent = "";
+    };
+    box.appendChild(b);
+  });
+  $("msg2").textContent = "";
+  $("prev2").style.visibility = ex2.i === 0 ? "hidden" : "visible";
+  $("next2").textContent = ex2.i === N - 1 ? "Termina e vai al report ✓" : "Avanti →";
+}
+$("prev2").onclick = () => { ex2.i--; renderEx2(); };
+$("next2").onclick = () => {
+  if (!ex2.items[ex2.i].scelta) {
+    $("msg2").textContent = "Scegli una parola chiave prima di continuare.";
+    return;
+  }
+  if (ex2.i === N - 1) {
+    ex2.fatto = true;
+    aggiornaMenu();
+    mostraReport();
+  } else {
+    ex2.i++;
+    renderEx2();
+  }
+};
+
+/* ============ USCITA DALL'ESERCIZIO ============ */
+function svolte(n) {
+  return n === 1 ? ex1.items.filter(x => x.r.trim()).length : ex2.items.filter(x => x.scelta).length;
+}
+function apriDialogo(n) {
+  aperto = n;
+  const k = svolte(n);
+  $("dlg-testo").textContent = k > 0
+    ? "Hai svolto " + k + " schede su " + N + ". Puoi terminare e salvare il report con quello che hai fatto, oppure tornare al menu senza salvare."
+    : "Non hai ancora risposto a nessuna scheda. Se esci tornerai al menu.";
+  $("dlg-report").style.display = k > 0 ? "" : "none";
+  $("overlay").classList.add("open");
+}
+function chiudiDialogo() { $("overlay").classList.remove("open"); }
+$("esci1").onclick = () => apriDialogo(1);
+$("esci2").onclick = () => apriDialogo(2);
+$("dlg-continua").onclick = chiudiDialogo;
+$("dlg-report").onclick = () => {
+  chiudiDialogo();
+  if (aperto === 1) ex1.fatto = true; else ex2.fatto = true;
+  aggiornaMenu();
+  mostraReport();
+};
+$("dlg-menu").onclick = () => {
+  chiudiDialogo();
+  if (aperto === 1) ex1 = prima1; else ex2 = prima2;
+  aggiornaMenu();
+  show("s-menu");
+};
+
+/* ============ REPORT ============ */
+function htmlReport() {
+  const data = new Date().toLocaleString("it-IT");
+  let h = "<h2>Report degli esercizi sulla Cina</h2>";
+  h += '<div class="dati"><strong>Alunno:</strong> ' + esc(alunno.nome) + " " + esc(alunno.cognome) +
+       " &nbsp;|&nbsp; <strong>Classe:</strong> " + esc(alunno.classe) +
+       " &nbsp;|&nbsp; <strong>Data:</strong> " + esc(data) + "</div>";
+
+  if (ex1 && ex1.fatto) {
+    h += "<h3>Esercizio 1 – Domande aperte</h3>";
+    h += '<p class="punteggio">Schede svolte: ' + ex1.items.filter(x => x.r.trim()).length + " su " + N + "</p>";
+    ex1.items.forEach((it, k) => {
+      const r = it.r.trim();
+      h += '<div class="voce' + (r ? "" : " nonrisp") + '"><div class="q">' + (k + 1) + ". " + esc(it.q) + "</div>" +
+           (r ? '<div class="r"><strong>Risposta:</strong> ' + esc(r) + "</div>"
+              : '<div class="nonsvolta">Scheda non svolta</div>') + "</div>";
+    });
+  }
+
+  if (ex2 && ex2.fatto) {
+    let giuste = 0;
+    ex2.items.forEach(it => { if (it.scelta === it.a) giuste++; });
+    h += "<h3>Esercizio 2 – Completa l’affermazione</h3>";
+    const fatte = ex2.items.filter(x => x.scelta).length;
+    h += '<p class="punteggio">Risposte corrette: ' + giuste + " su " + N +
+         (fatte < N ? " (schede svolte: " + fatte + ")" : "") + "</p>";
+    ex2.items.forEach((it, k) => {
+      const parti = it.t.split("____");
+      if (!it.scelta) {
+        h += '<div class="voce nonrisp"><div class="q">' + (k + 1) + ". " + esc(parti[0]) + "____" + esc(parti[1] || "") +
+             '</div><div class="nonsvolta">Scheda non svolta</div></div>';
+        return;
+      }
+      const ok = it.scelta === it.a;
+      h += '<div class="voce ' + (ok ? "giusta" : "sbagliata") + '"><div class="q">' + (k + 1) + ". " +
+           esc(parti[0]) + '<span class="scelta">' + esc(it.scelta) + "</span>" + esc(parti[1] || "") + "</div>";
+      h += ok ? '<div class="esito-ok">✓ Risposta corretta</div>'
+              : '<div class="esito-no">✗ Risposta sbagliata. Parola chiave corretta: ' + esc(it.a) + "</div>";
+      h += "</div>";
+    });
+  }
+  return h;
+}
+function mostraReport() {
+  $("report-area").innerHTML = htmlReport();
+  show("s-report");
+}
+$("btn-menu").onclick = () => { aggiornaMenu(); show("s-menu"); };
+$("btn-pdf").onclick = () => window.print();
+$("btn-scarica").onclick = () => {
+  const stile = "body{font-family:Arial,sans-serif;max-width:800px;margin:20px auto;padding:0 14px;color:#282420}" +
+    "h2{color:#8b1e1e}h3{color:#8b1e1e;border-bottom:3px solid #e8a014;padding-bottom:4px;margin-top:28px}" +
+    ".dati{background:#fff4d6;border-radius:10px;padding:10px 14px}" +
+    ".voce{margin:12px 0;padding:8px 12px;border-left:6px solid #e8a014;background:#fffdf8}" +
+    ".giusta{border-left-color:#2e6b4f}.sbagliata{border-left-color:#b3261e}" +
+    ".q{font-weight:700}.r{white-space:pre-wrap;margin-top:4px}" +
+    ".scelta{font-weight:800;color:#8b1e1e;text-decoration:underline}" +
+    ".esito-ok{color:#2e6b4f;font-weight:800}.esito-no{color:#b3261e;font-weight:800}" +
+    ".punteggio{font-size:1.2rem;font-weight:800;color:#1f4e79}.nonrisp{border-left-color:#b9b2a0}.nonsvolta{color:#7a7466;font-style:italic}";
+  const doc = '<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8"><title>Report Cina</title><style>' +
+              stile + "</style></head><body>" + htmlReport() + "</body></html>";
+  const blob = new Blob([doc], { type: "text/html;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  const nomeFile = ("report_cina_" + alunno.cognome + "_" + alunno.nome).replace(/[^a-zA-Z0-9_-]+/g, "_") + ".html";
+  a.download = nomeFile;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+</script>
+</body>
+</html>
