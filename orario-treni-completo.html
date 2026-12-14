@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scegli il tuo treno</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f3ea;--ink:#16202b;--board:#17324d;--board2:#0f2438;--sig:#f2b705;--ok:#1d7a3e;--ko:#b3261e;--line:#cfc8b6;--card:#fffdf7;--fs:20px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Atkinson Hyperlegible",Verdana,sans-serif;font-size:var(--fs);line-height:1.5}
+header{background:var(--board);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-bottom:6px solid var(--sig)}
+header h1{margin:0;font-size:1.3em}
+.tools button{font:inherit;font-weight:700;background:#fff;color:var(--board);border:0;border-radius:8px;padding:6px 14px;margin-left:6px;cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:20px}
+button,input,select,textarea{font:inherit}
+.big{display:block;width:100%;text-align:left;background:var(--card);border:3px solid var(--board);border-radius:14px;padding:16px 20px;margin:12px 0;cursor:pointer;color:var(--ink)}
+.big:hover,.big:focus-visible{background:#fff3c4;outline:3px solid var(--sig)}
+.go{display:inline-block;background:var(--board);color:#fff;border:0;border-radius:12px;padding:14px 26px;font-weight:700;cursor:pointer;margin:12px 8px 0 0;text-decoration:none}
+.go:focus-visible{outline:3px solid var(--sig)}
+.ghost{background:transparent;color:var(--board);border:2px solid var(--board)}
+.site{background:var(--sig);color:var(--board2)}
+input[type=text],input[type=password],input[type=time],input[type=number],select,textarea{width:100%;padding:10px;border:2px solid var(--board);border-radius:10px;background:#fff;color:var(--ink)}
+.prog{display:flex;gap:6px;margin:6px 0 18px}
+.prog i{flex:1;height:10px;border-radius:5px;background:var(--line)}
+.prog i.on{background:var(--board)}.prog i.done{background:var(--ok)}
+.q{font-size:1.2em;font-weight:700;margin:0 0 14px}
+.hint{background:#fff3c4;border-left:6px solid var(--sig);padding:8px 12px;border-radius:6px;margin:10px 0}
+.err{background:#f8d7d4;border-left:6px solid var(--ko);padding:8px 12px;border-radius:6px;margin:10px 0;color:#7a1a14}
+ol.steps{padding-left:1.3em}ol.steps li{margin:6px 0}
+.row{background:var(--card);border:3px solid var(--board);border-radius:14px;padding:12px 16px;margin:12px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.row h3{grid-column:1/-1;margin:0;font-size:1em}
+.row label{font-weight:700;font-size:.85em;display:block}
+.cards{display:grid;gap:14px}
+.train{background:var(--board);color:#fff;border-radius:14px;padding:16px 20px;border:4px solid transparent;position:relative;text-align:left;width:100%;font:inherit}
+.train.tap{cursor:pointer}
+.train.tap:hover,.train.tap:focus-visible{border-color:var(--sig);outline:none}
+.train.right{border-color:#5fd48a}.train.wrong{border-color:#ff8a80}
+.tipo{font-weight:700;color:var(--sig)}
+.times{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:6px 0}
+.times b{font-size:2.1em;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.times span{opacity:.85}
+.meta{display:flex;flex-wrap:wrap;gap:8px 22px}
+.price{font-size:1.5em;font-weight:700;color:var(--sig)}
+.badge{display:inline-block;background:var(--sig);color:var(--board2);font-weight:700;border-radius:20px;padding:2px 12px;margin:0 6px 4px 0;font-size:.85em}
+.say{position:absolute;right:12px;top:12px;background:#fff;color:var(--board);border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:700}
+.opts{display:grid;gap:10px}
+.opt{font-weight:700;text-align:center;background:var(--card);border:3px solid var(--board);border-radius:12px;padding:14px;cursor:pointer;color:var(--ink)}
+.opt:hover,.opt:focus-visible{background:#fff3c4;outline:3px solid var(--sig)}
+.opt.right{background:#cfeedd;border-color:var(--ok)}.opt.wrong{background:#f8d7d4;border-color:var(--ko)}
+.fb{font-weight:700;margin:12px 0;padding:10px 14px;border-radius:10px}
+.fb.ok{background:#cfeedd;color:#0f4d26}.fb.ko{background:#f8d7d4;color:#7a1a14}
+table{width:100%;border-collapse:collapse;font-size:.85em}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#ece7d6}
+.score{font-size:1.6em;font-weight:700}
+.tabs{display:flex;gap:8px;max-width:860px;margin:14px auto 0;padding:0 20px}.tab{flex:1;font:inherit;font-weight:700;padding:10px;border:3px solid var(--board);border-radius:12px 12px 0 0;background:var(--card);color:var(--board);cursor:pointer}.tab.on{background:var(--board);color:#fff}.dim{opacity:.4}.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}.chip{background:var(--sig);color:var(--board2);font-weight:700;border-radius:20px;padding:4px 14px}
+.teacher{border-top:2px dashed var(--line)}
+.teacher summary{cursor:pointer;color:#555}
+label.chk{display:flex;gap:10px;align-items:center;margin:8px 0}
+@media print{header,.tools,.noprint,.teacher{display:none}body{background:#fff;font-size:12px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🚆 Scegli il tuo treno</h1>
+  <div class="tools" role="group" aria-label="Dimensione del testo">
+    <button id="aMinus" aria-label="Rimpicciolisci il testo">A−</button>
+    <button id="aPlus" aria-label="Ingrandisci il testo">A+</button>
+  </div>
+</header>
+<nav class="tabs noprint" aria-label="Schede"><button class="tab" data-tab="train">1. Allenamento</button><button class="tab" data-tab="site">2. Cerca sul sito</button></nav>
+<main id="app"></main>
+
+<main class="teacher noprint">
+<details>
+<summary>Area docente</summary>
+<div id="tarea">
+  <p>Password:</p>
+  <input type="password" id="pw" autocomplete="off">
+  <button class="go" id="pwBtn">Entra</button>
+  <p id="pwErr" style="color:#b3261e"></p>
+</div>
+<div id="tpanel" hidden>
+  <label class="chk"><input type="checkbox" id="optBadge"> Mostra i badge "Più economico" e "Più veloce" come aiuto</label>
+  <label class="chk"><input type="checkbox" id="optVoice" checked> Mostra il pulsante di lettura ad alta voce</label>
+  <p><b>Treni già pronti (facoltativo, JSON).</b> Se compili questo campo, l'alunno trova il pulsante "Usa i treni preparati dal docente" e salta l'inserimento. Lascia <code>{}</code> per disattivarlo.</p>
+  <textarea id="jsonBox" rows="10" spellcheck="false">{}</textarea>
+  <button class="go" id="applyJson">Applica</button>
+  <p id="jsonMsg"></p>
+</div>
+</details>
+</main>
+
+<script>
+const TEACHER_PASSWORD = "docente2026";
+const SITE = "https://www.trenitalia.com/it.html";
+const ROUTES = {milano:"Udine → Milano Centrale", roma:"Udine → Roma Termini"};
+const TIPI = ["Regionale","Regionale Veloce","Intercity","Frecciarossa","Frecciargento","Frecciabianca","Italo","Altro"];
+let PRESET = {};
+let CFG = {badge:false, voice:true};
+let TAB="train";
+let S = {step:"home", route:null, name:"", rows:[], trains:[], qs:[], i:0, res:[], answered:false, err:""};
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const toMin = t => { const [h,m] = t.split(":").map(Number); return h*60+m; };
+const dur = t => { let d = toMin(t.arr)-toMin(t.dep); if (d<=0) d += 1440; return d; };
+const arrTot = t => toMin(t.dep) + dur(t);
+const hhmm = m => { m = ((m%1440)+1440)%1440; return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"); };
+const fmtDur = m => { const h = Math.floor(m/60), r = m%60; return (h? h+(h===1?" ora":" ore") : "") + (h&&r?" e ":"") + (r? r+(r===1?" minuto":" minuti") : ""); };
+const eur = n => "€ " + n.toFixed(2).replace(".",",");
+const icon = t => /Freccia|Italo/.test(t) ? "🚄" : /Intercity/.test(t) ? "🚆" : "🚃";
+const cambiTxt = n => n===0 ? "Nessun cambio" : n+(n===1?" cambio":" cambi");
+const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const speak = txt => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang="it-IT"; u.rate=.9; speechSynthesis.speak(u); } catch(e){} };
+const trainText = t => `${t.tipo}. Parte alle ${t.dep}. Arriva alle ${t.arr}. Dura ${fmtDur(dur(t))}. ${cambiTxt(t.cambi)}. Costa ${eur(t.prezzo).replace("€ ","")} euro.`;
+
+function cardHTML(t, idx, tap, all){
+  const minP = Math.min(...all.map(x=>x.prezzo)), minD = Math.min(...all.map(dur));
+  let b = "";
+  if (CFG.badge){
+    if (t.prezzo===minP) b += '<span class="badge">Più economico</span>';
+    if (dur(t)===minD) b += '<span class="badge">Più veloce</span>';
+  }
+  const say = CFG.voice ? `<span class="say" data-say="${idx}" role="button" tabindex="0" aria-label="Leggi ad alta voce">🔊 Ascolta</span>` : "";
+  const tag = tap ? "button" : "div";
+  const next = toMin(t.arr) < toMin(t.dep) ? " (giorno dopo)" : "";
+  return `<${tag} class="train ${tap?'tap':''}" data-idx="${idx}">${say}<div>${b}</div>
+    <div class="tipo">${icon(t.tipo)} ${esc(t.tipo)}</div>
+    <div class="times"><span>Parte alle</span><b>${t.dep}</b><span>Arriva alle</span><b>${t.arr}</b></div>
+    <div class="meta"><span>⏱ ${fmtDur(dur(t))}${next}</span><span>🔁 ${cambiTxt(t.cambi)}</span><span class="price">${eur(t.prezzo)}</span></div>
+  </${tag}>`;
+}
+
+function emptyRow(){ return {tipo:"Regionale", dep:"", arr:"", cambi:"0", prezzo:""}; }
+
+function rowHTML(r, i){
+  return `<div class="row" data-row="${i}"><h3>Treno ${i+1}</h3>
+    <div><label>Tipo di treno<select data-f="tipo">${TIPI.map(t=>`<option${t===r.tipo?" selected":""}>${t}</option>`).join("")}</select></label></div>
+    <div><label>Parte alle<input type="time" data-f="dep" value="${r.dep}"></label></div>
+    <div><label>Arriva alle<input type="time" data-f="arr" value="${r.arr}"></label></div>
+    <div><label>Cambi<select data-f="cambi">${[0,1,2,3].map(n=>`<option value="${n}"${String(n)===String(r.cambi)?" selected":""}>${n}</option>`).join("")}</select></label></div>
+    <div><label>Prezzo in euro<input type="text" inputmode="decimal" placeholder="es. 24,90" data-f="prezzo" value="${esc(r.prezzo)}"></label></div>
+  </div>`;
+}
+
+function readRows(){
+  document.querySelectorAll(".row").forEach(el=>{
+    const i = +el.dataset.row;
+    el.querySelectorAll("[data-f]").forEach(inp=>{ S.rows[i][inp.dataset.f] = inp.value; });
+  });
+}
+
+function pad(pool, extra){ const s = new Set(pool); let k = 1; while (s.size<3){ s.add(extra(k++)); } return [...s]; }
+function mcOptions(correct, pool, fmt){
+  const others = shuffle(pool.filter(v=>v!==correct)).slice(0,2);
+  return shuffle([correct, ...others]).map(v=>({v, label:fmt(v)}));
+}
+
+function buildQuestions(tr){
+  const n = tr.length, qs = [];
+  const t0 = tr[Math.floor(Math.random()*n)];
+  const depPool = pad([...new Set(tr.map(t=>t.dep))], k=>hhmm(toMin(t0.dep)+20*k));
+  const arrPool = pad([...new Set(tr.map(t=>t.arr))], k=>hhmm(toMin(t0.arr)+25*k));
+  const prPool = [...new Set(tr.map(t=>t.prezzo).concat([t0.prezzo+3, t0.prezzo+8, t0.prezzo*2]))];
+  qs.push({stage:"Leggi", text:"A che ora parte questo treno?", show:[t0], type:"mc", opts:mcOptions(t0.dep, depPool, v=>v), correct:t0.dep});
+  qs.push({stage:"Leggi", text:"A che ora arriva questo treno?", show:[t0], type:"mc", opts:mcOptions(t0.arr, arrPool, v=>v), correct:t0.arr});
+  qs.push({stage:"Leggi", text:"Quanto costa il biglietto?", show:[t0], type:"mc", opts:mcOptions(t0.prezzo, prPool, eur), correct:t0.prezzo});
+  const minP = Math.min(...tr.map(t=>t.prezzo)), minD = Math.min(...tr.map(dur)), minC = Math.min(...tr.map(t=>t.cambi));
+  const idx = f => tr.map((t,i)=>f(t)?i:-1).filter(i=>i>=0);
+  qs.push({stage:"Confronta", text:"Tocca il treno che costa MENO.", show:tr, type:"card", ok:idx(t=>t.prezzo===minP)});
+  qs.push({stage:"Confronta", text:"Tocca il treno più VELOCE (viaggio più corto).", show:tr, type:"card", ok:idx(t=>dur(t)===minD)});
+  if (tr.some(t=>t.cambi!==minC)) qs.push({stage:"Confronta", text:"Tocca il treno con MENO cambi.", show:tr, type:"card", ok:idx(t=>t.cambi===minC)});
+  const arrs = tr.map(arrTot).sort((a,b)=>a-b), T = arrs[Math.floor(n/2)];
+  const P = Math.ceil(tr.map(t=>t.prezzo).sort((a,b)=>a-b)[Math.floor(n/2)]);
+  let ok = idx(t=>arrTot(t)<=T && t.prezzo<=P);
+  if (!ok.length) ok = idx(t=>arrTot(t)<=T);
+  qs.push({stage:"Scegli", text:`Devi arrivare entro le ${hhmm(T)} e vuoi spendere al massimo ${P} euro. Tocca un treno che va bene.`, hint:"Controlla due cose: l'ora di arrivo e il prezzo.", show:tr, type:"card", ok});
+  const t4 = tr[Math.floor(Math.random()*n)], half = Math.round(t4.prezzo*50)/100;
+  qs.push({stage:"Biglietto", text:"Un ragazzo di 10 anni viaggia su questo treno. Quanto paga?", hint:"I ragazzi da 4 a 12 anni pagano la metà del prezzo.", show:[t4], type:"mc", opts:mcOptions(half, [...new Set([half, t4.prezzo, t4.prezzo*2, half+1.5])], eur), correct:half});
+  return qs;
+}
+
+function startQuiz(){ S.qs = buildQuestions(S.trains); S.i=0; S.res=[]; S.answered=false; S.step="qa"; }
+
+function render(){
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.tab===TAB));
+  if (TAB==="train") renderTrain(); else renderSite();
+}
+const routeName=()=>S.route==="custom"?`${esc(S.from)} → ${esc(S.to)}`:ROUTES[S.route];
+function renderSite(){
+  const app = $("#app");
+  if (S.step==="home"){
+    app.innerHTML = `<h2>Dove vuoi andare?</h2>
+      <label for="nm"><b>Il tuo nome</b></label>
+      <input type="text" id="nm" value="${esc(S.name)}" autocomplete="off">
+      <p><b>Scegli il viaggio</b></p>
+      ${Object.keys(ROUTES).map(k=>`<button class="big" data-route="${k}">🚉 ${ROUTES[k]}</button>`).join("")}
+      <p><b>Oppure scegli un'altra tratta</b></p>
+      <div class="row"><div><label>Partenza da<input type="text" id="cf" value="Udine"></label></div><div><label>Arrivo a<input type="text" id="ct"></label></div></div>
+      <button class="big" data-route="custom">🚉 Usa questa tratta</button>`;
+  } else if (S.step==="entry"){
+    app.innerHTML = `<h2>${routeName()}</h2>
+      <p>Prima cerca i treni sul sito di Trenitalia, poi scrivi qui quello che leggi.</p>
+      <a class="go site" href="${SITE}" target="_blank" rel="noopener">🌐 Apri il sito di Trenitalia</a>
+      <ol class="steps">
+        <li>Nella casella <b>Partenza da</b> scrivi <b>${esc(S.from)}</b>.</li>
+        <li>Nella casella <b>Arrivo a</b> scrivi <b>${esc(S.to)}</b>.</li>
+        <li>Scegli il giorno e l'ora, poi premi <b>CERCA</b>.</li>
+        <li>Scegli da 3 a 5 treni e scrivi qui sotto: tipo, partenza, arrivo, cambi e prezzo.</li>
+      </ol>
+      ${PRESET[S.route]?`<button class="go ghost" id="usePreset">Usa i treni preparati dal docente</button>`:""}
+      ${S.rows.map(rowHTML).join("")}
+      ${S.err?`<div class="err" role="alert">${S.err}</div>`:""}
+      ${S.rows.length<5?'<button class="go ghost" id="addRow">+ Aggiungi un treno</button>':""}
+      <button class="go" id="doneEntry">Ho finito, controlla</button>
+      <button class="go ghost" id="backHome">Cambia viaggio</button>`;
+  } else if (S.step==="check"){
+    app.innerHTML = `<h2>Controlla i tuoi treni</h2>
+      <p class="hint">Guarda ogni scheda: gli orari e il prezzo sono uguali a quelli del sito? Se c'è un errore, torna indietro e correggi.</p>
+      <div class="cards">${S.trains.map((t,i)=>cardHTML(t,i,false,S.trains)).join("")}</div>
+      <button class="go" id="startQ">Sono giusti: inizia le domande</button>
+      <button class="go ghost" id="backEntry">Torna indietro e correggi</button>`;
+  } else if (S.step==="qa"){
+    renderQ();
+  } else renderReport();
+}
+
+function renderQ(){
+  const q = S.qs[S.i];
+  const prog = `<div class="prog" aria-label="Domanda ${S.i+1} di ${S.qs.length}">${S.qs.map((x,i)=>`<i class="${i<S.i?'done':i===S.i?'on':''}"></i>`).join("")}</div>`;
+  let body = `${prog}<p style="margin:0;color:#555">${q.stage} · domanda ${S.i+1} di ${S.qs.length}</p><p class="q">${q.text}</p>${q.hint?`<div class="hint">💡 ${q.hint}</div>`:""}`;
+  if (q.type==="mc"){
+    body += `<div class="cards">${cardHTML(q.show[0], S.trains.indexOf(q.show[0]), false, S.trains)}</div>
+      <div class="opts" style="margin-top:14px">${q.opts.map((o,i)=>`<button class="opt" data-opt="${i}">${o.label}</button>`).join("")}</div>`;
+  } else body += `<div class="cards">${q.show.map((t,i)=>cardHTML(t,i,true,S.trains)).join("")}</div>`;
+  body += `<div id="fb"></div><button class="go" id="next" hidden>${S.i===S.qs.length-1?"Vedi il risultato":"Avanti"}</button>`;
+  $("#app").innerHTML = body;
+}
+
+function answer(isOk, label, el){
+  if (S.answered) return; S.answered = true;
+  const q = S.qs[S.i];
+  S.res.push({stage:q.stage, q:q.text, given:label, ok:isOk});
+  if (el) el.classList.add(isOk?"right":"wrong");
+  if (q.type==="mc") document.querySelectorAll(".opt").forEach((b,i)=>{ if(q.opts[i].v===q.correct) b.classList.add("right"); });
+  else document.querySelectorAll(".train.tap").forEach((b,i)=>{ if(q.ok.includes(i)) b.classList.add("right"); });
+  $("#fb").innerHTML = isOk ? '<div class="fb ok">✔ Bravo! Risposta giusta.</div>' : '<div class="fb ko">✘ Non è questa. Guarda la risposta giusta in verde.</div>';
+  $("#next").hidden = false; $("#next").focus();
+}
+
+function renderReport(){
+  const ok = S.res.filter(r=>r.ok).length;
+  $("#app").innerHTML = `<h2>Risultato di ${esc(S.name||"alunno")}</h2>
+    <p>Viaggio: <b>${routeName()}</b></p>
+    <p class="score">${ok} su ${S.res.length} risposte giuste</p>
+    <h3>I treni che hai scelto</h3>
+    <table><tr><th>Tipo</th><th>Parte</th><th>Arriva</th><th>Durata</th><th>Cambi</th><th>Prezzo</th></tr>
+    ${S.trains.map(t=>`<tr><td>${esc(t.tipo)}</td><td>${t.dep}</td><td>${t.arr}</td><td>${fmtDur(dur(t))}</td><td>${t.cambi}</td><td>${eur(t.prezzo)}</td></tr>`).join("")}</table>
+    <h3>Le tue risposte</h3>
+    <table><tr><th>Tappa</th><th>Domanda</th><th>Risposta</th><th>Esito</th></tr>
+    ${S.res.map(r=>`<tr><td>${r.stage}</td><td>${r.q}</td><td>${esc(r.given)}</td><td>${r.ok?"✔":"✘"}</td></tr>`).join("")}</table>
+    <button class="go noprint" id="print">Stampa il risultato</button>
+    <button class="go ghost noprint" id="again">Nuovo viaggio</button>`;
+}
+
+function validate(){
+  const out = [];
+  for (let i=0;i<S.rows.length;i++){
+    const r = S.rows[i];
+    const empty = !r.dep && !r.arr && !String(r.prezzo).trim();
+    if (empty && S.rows.length>3) continue;
+    if (!r.dep || !r.arr) return `Treno ${i+1}: scrivi l'ora di partenza e l'ora di arrivo.`;
+    const p = parseFloat(String(r.prezzo).replace(",", "."));
+    if (!(p>0) || p>999) return `Treno ${i+1}: scrivi il prezzo con i numeri, per esempio 24,90.`;
+    if (r.dep===r.arr) return `Treno ${i+1}: la partenza e l'arrivo non possono avere la stessa ora.`;
+    out.push({tipo:r.tipo, dep:r.dep, arr:r.arr, cambi:+r.cambi, prezzo:Math.round(p*100)/100});
+  }
+  if (out.length<3) return "Inserisci almeno 3 treni.";
+  S.trains = out; return "";
+}
+
+document.addEventListener("click", e=>{
+  const tb = e.target.closest(".tab");
+  if (tb){ TAB=tb.dataset.tab; render(); window.scrollTo(0,0); return; }
+  if (TAB==="train"){ handleTrain(e); return; }
+  const say = e.target.closest("[data-say]");
+  if (say){ e.preventDefault(); e.stopPropagation(); const list = S.step==="qa" && S.qs[S.i].type==="card" ? S.qs[S.i].show : S.trains; const q = S.step==="qa"?S.qs[S.i]:null; const t = (q && q.type==="mc") ? q.show[0] : list[+say.dataset.say]; if (t) speak(trainText(t)); return; }
+  const r = e.target.closest("[data-route]");
+  if (r){ S.name = ($("#nm")||{}).value || S.name; S.route = r.dataset.route;
+    if (S.route==="custom"){ S.from=($("#cf").value||"").trim(); S.to=($("#ct").value||"").trim(); if(!S.from||!S.to){ alert("Scrivi la città di partenza e quella di arrivo."); return; } }
+    else { S.from="Udine"; S.to = S.route==="milano"?"Milano Centrale":"Roma Termini"; } S.rows=[emptyRow(),emptyRow(),emptyRow()]; S.err=""; S.step="entry"; render(); return; }
+  const id = e.target.id;
+  if (id==="addRow"){ readRows(); S.rows.push(emptyRow()); render(); return; }
+  if (id==="backHome"){ S.step="home"; render(); return; }
+  if (id==="doneEntry"){ readRows(); S.err = validate(); if (S.err){ render(); window.scrollTo(0,document.body.scrollHeight); } else { S.step="check"; render(); window.scrollTo(0,0); } return; }
+  if (id==="backEntry"){ S.step="entry"; render(); return; }
+  if (id==="usePreset"){ S.trains = PRESET[S.route].slice(); S.step="check"; render(); return; }
+  if (id==="startQ"){ startQuiz(); render(); window.scrollTo(0,0); return; }
+  const o = e.target.closest("[data-opt]");
+  if (o){ const q=S.qs[S.i], op=q.opts[+o.dataset.opt]; answer(op.v===q.correct, op.label, o); return; }
+  const c = e.target.closest(".train.tap");
+  if (c){ const q=S.qs[S.i], i=+c.dataset.idx, t=q.show[i]; answer(q.ok.includes(i), `${t.tipo} ${t.dep}→${t.arr}, ${eur(t.prezzo)}`, c); return; }
+  if (id==="next"){ S.i++; S.answered=false; if (S.i>=S.qs.length) S.step="report"; render(); window.scrollTo(0,0); return; }
+  if (id==="print") window.print();
+  if (id==="again"){ S.step="home"; render(); }
+});
+
+/* ===== Scheda 1: allenamento ===== */
+const BANK = {"r":[{"da":"Udine","a":"Trieste Centrale","s":[["Regionale Veloce","07:15","08:30",1,7.4],["Regionale","08:35","09:56",0,7.4],["Regionale","10:45","12:25",1,7.4],["Regionale Veloce","14:25","15:30",0,7.4],["Regionale","18:00","19:12",0,7.4]]},{"da":"Napoli Centrale","a":"Salerno","s":[["Regionale","07:30","08:20",0,4.6],["Regionale Veloce","08:30","09:07",1,4.6],["Regionale","12:05","12:49",0,4.6],["Regionale Veloce","13:15","14:02",0,4.6],["Regionale","15:30","16:32",1,4.6]]},{"da":"Verona Porta Nuova","a":"Brescia","s":[["Regionale Veloce","06:05","06:45",1,7.4],["Regionale Veloce","09:05","09:51",0,7.4],["Regionale","12:00","12:49",0,7.4],["Regionale","14:55","16:00",1,7.4],["Regionale","17:20","18:19",0,7.4]]},{"da":"Pordenone","a":"Udine","s":[["Regionale","06:00","06:40",0,4.1],["Regionale","07:45","08:23",0,4.1],["Regionale","08:30","09:18",1,4.1],["Regionale Veloce","13:20","13:50",1,4.1],["Regionale Veloce","16:10","16:42",0,4.1]]},{"da":"Udine","a":"Venezia Santa Lucia","s":[["Intercity","06:15","08:01",0,16.5],["Frecciarossa","08:10","09:26",0,25.9],["Regionale","08:55","11:35",0,11.0],["Regionale","15:15","18:11",1,11.0],["Regionale Veloce","17:10","19:26",1,11.0]]},{"da":"Venezia Santa Lucia","a":"Verona Porta Nuova","s":[["Frecciarossa","07:15","08:12",0,29.9],["Regionale","13:30","15:26",0,12.9],["Intercity","14:55","16:11",0,18.5],["Regionale Veloce","15:45","17:19",0,12.9],["Regionale","17:00","19:06",1,12.9]]},{"da":"Milano Centrale","a":"Torino Porta Nuova","s":[["Regionale Veloce","07:15","09:14",0,13.5],["Intercity","08:30","10:02",0,20.5],["Regionale","12:55","15:19",1,13.5],["Frecciarossa","17:00","18:10",0,27.9],["Regionale","17:50","20:38",1,13.5]]},{"da":"Padova","a":"Bologna Centrale","s":[["Regionale Veloce","06:20","07:44",0,12.1],["Intercity","12:15","13:23",0,17.5],["Frecciarossa","13:00","13:52",0,26.9],["Regionale","14:10","15:47",0,12.1],["Regionale","17:00","18:56",1,12.1]]},{"da":"Bologna Centrale","a":"Firenze S.M. Novella","s":[["Frecciarossa","06:15","06:50",0,25.9],["Regionale Veloce","07:30","08:38",0,12.2],["Intercity","09:25","10:17",0,18.0],["Regionale","11:25","12:53",1,12.2],["Regionale","15:10","16:29",1,12.2]]},{"da":"Roma Termini","a":"Napoli Centrale","s":[["Regionale Veloce","06:00","07:35",0,13.9],["Regionale","07:45","09:46",0,13.9],["Regionale","09:50","12:06",1,13.9],["Intercity","13:05","14:21",0,22.0],["Frecciarossa","14:05","15:03",0,35.9]]},{"da":"Torino Porta Nuova","a":"Genova Piazza Principe","s":[["Intercity","08:30","10:08",0,18.0],["Regionale Veloce","10:15","12:16",0,12.5],["Regionale","12:35","15:23",1,12.5],["Frecciarossa","15:55","17:07",0,30.9],["Regionale","17:40","20:12",0,12.5]]},{"da":"Trieste Centrale","a":"Venezia Santa Lucia","s":[["Regionale Veloce","10:00","12:21",0,13.4],["Regionale","12:40","15:57",1,13.4],["Intercity","13:55","15:45",0,21.0],["Frecciarossa","15:05","16:29",0,33.9],["Regionale","16:50","19:46",1,13.4]]},{"da":"Firenze S.M. Novella","a":"Roma Termini","s":[["Regionale","08:40","10:58",0,22.0],["Frecciarossa","09:35","10:43",0,44.9],["Regionale Veloce","14:50","16:38",0,22.0],["Regionale","16:00","18:26",1,22.0],["Intercity","17:40","19:05",0,34.0]]},{"da":"Udine","a":"Milano Centrale","s":[["Intercity","06:35","11:07",1,52.0],["Frecciarossa","08:50","12:03",1,84.9],["Regionale Veloce","09:35","16:35",2,35.9],["Frecciarossa","11:15","14:48",0,80.9],["Frecciargento","14:00","17:54",1,64.9]]},{"da":"Udine","a":"Roma Termini","s":[["Regionale Veloce","06:20","14:50",2,52.3],["Frecciarossa","09:15","13:36",1,113.9],["Intercity","10:55","16:26",0,77.5],["Frecciargento","13:05","17:45",1,107.9],["Frecciarossa","13:55","17:51",1,132.9]]},{"da":"Milano Centrale","a":"Venezia Santa Lucia","s":[["Frecciarossa","07:00","09:05",1,34.9],["Intercity","07:50","10:29",0,25.0],["Regionale Veloce","10:10","14:22",2,17.4],["Frecciarossa","15:10","17:06",1,37.9],["Frecciargento","16:05","18:23",1,29.9]]},{"da":"Milano Centrale","a":"Bologna Centrale","s":[["Frecciarossa","06:50","08:23",1,52.9],["Frecciarossa","08:30","10:14",1,51.9],["Frecciargento","10:55","12:49",1,49.9],["Intercity","12:15","14:21",0,38.0],["Regionale Veloce","13:55","17:13",2,25.4]]},{"da":"Palermo Centrale","a":"Catania Centrale","s":[["Frecciargento","06:40","09:22",1,33.9],["Frecciarossa","07:35","10:03",1,44.9],["Intercity","10:20","13:32",0,31.0],["Regionale Veloce","16:30","21:26",2,19.5],["Frecciarossa","17:40","19:55",1,47.9]]},{"da":"Genova Piazza Principe","a":"Pisa Centrale","s":[["Regionale Veloce","06:20","10:14",2,22.8],["Frecciarossa","07:05","09:02",1,47.9],["Frecciarossa","12:35","14:23",1,47.9],["Intercity","13:35","16:05",1,35.5],["Frecciargento","14:50","17:00",0,44.9]]},{"da":"Bari Centrale","a":"Lecce","s":[["Intercity","06:15","08:01",0,28.0],["Frecciarossa","07:05","08:25",1,38.9],["Frecciarossa","09:00","10:14",1,49.9],["Frecciargento","14:25","15:57",1,32.9],["Regionale Veloce","17:45","20:30",2,19.3]]}]};
+const CRITS = [["arr","Arrivo entro un'ora prestabilita"],["dep","Parto dopo un'ora prestabilita"],["p","Costa meno"],["d","È il più veloce"],["c","Ha meno cambi"]];
+const OTXT = {p:"Costa meno", d:"È il più veloce", c:"Ha meno cambi"};
+const KEY = {p:t=>t.prezzo, d:dur, c:t=>t.cambi};
+let C = {arr:true, dep:false, p:true, d:false, c:false};
+let P = {step:"home", list:[], i:0, res:[], answered:false, name:"", err:""};
+function exInfo(ex){
+  const r = BANK.r[ex.r], tr = r.s.map(a=>({tipo:a[0],dep:a[1],arr:a[2],cambi:a[3],prezzo:a[4]}));
+  const okDep = t=>!ex.x || toMin(t.dep)>=toMin(ex.x), okArr = t=>!ex.y || toMin(t.arr)<=toMin(ex.y);
+  const valid = tr.map((t,i)=>okDep(t)&&okArr(t)?i:-1).filter(i=>i>=0), sets = {};
+  ex.o.forEach(o=>{ const m = Math.min(...valid.map(i=>KEY[o](tr[i]))); sets[o] = valid.filter(i=>KEY[o](tr[i])===m); });
+  return {r, tr, okDep, okArr, valid, sets, ans: valid.filter(i=>ex.o.every(o=>sets[o].includes(i)))};
+}
+function makeEx(used){
+  const o = ["p","d","c"].filter(k=>C[k]);
+  for (let n=0;n<4000;n++){
+    const ri = Math.floor(Math.random()*BANK.r.length); if (used.has(ri)) continue;
+    const s = BANK.r[ri].s, ex = {r:ri, o};
+    if (C.dep) ex.x = hhmm(Math.floor(toMin(s[Math.floor(Math.random()*5)][1])/30)*30);
+    if (C.arr) ex.y = hhmm(Math.ceil(toMin(s[Math.floor(Math.random()*5)][2])/30)*30);
+    const d = exInfo(ex);
+    if (d.ans.length!==1 || (o.length && d.valid.length<2)) continue;
+    if ((ex.x||ex.y) && o.length && n<2500){ const g = exInfo({r:ri, o}); if (g.ans.length===1 && g.ans[0]===d.ans[0]) continue; }
+    return ex;
+  }
+  return null;
+}
+function newSession(){
+  const used = new Set(), list = [];
+  for (let k=0;k<5;k++){ const e = makeEx(used); if (!e) return null; used.add(e.r); list.push(e); }
+  return list;
+}
+function goalChips(ex){
+  return `<div class="chips">${ex.x?`<span class="chip">Parti dopo le ${ex.x}</span>`:""}${ex.y?`<span class="chip">Arrivi entro le ${ex.y}</span>`:""}${ex.o.map(o=>`<span class="chip">${OTXT[o]}</span>`).join("")}</div>`;
+}
+const goalTxt = ex => [ex.x&&"parti dopo le "+ex.x, ex.y&&"arrivi entro le "+ex.y, ...ex.o.map(o=>OTXT[o].toLowerCase())].filter(Boolean).join("; ");
+function renderTrain(){
+  const app = $("#app");
+  if (P.step==="home"){
+    app.innerHTML = `<h2>Allenamento</h2>
+      <p>Hai 5 esercizi. In ognuno vedi 5 treni e alcune richieste. Devi toccare il treno che rispetta <b>tutte</b> le richieste.</p>
+      <p><b>Che cosa vuoi allenare?</b> Scegli una o più caselle.</p>
+      ${CRITS.map(([k,t])=>`<label class="chk"><input type="checkbox" data-crit="${k}"${C[k]?" checked":""}> ${t}</label>`).join("")}
+      <p class="hint">💡 Prima escludi i treni che non rispettano l'orario. Poi controlla le altre richieste, una alla volta.<br>Orari e prezzi sono realistici ma inventati: servono solo per esercitarsi.</p>
+      ${P.err?`<div class="err" role="alert">${P.err}</div>`:""}
+      <label for="nm2"><b>Il tuo nome</b></label>
+      <input type="text" id="nm2" value="${esc(P.name)}" autocomplete="off">
+      <button class="go" id="pStart">Inizia</button>`;
+  } else if (P.step==="qa"){
+    const ex = P.list[P.i], d = exInfo(ex);
+    const prog = `<div class="prog" aria-label="Esercizio ${P.i+1} di 5">${P.list.map((x,i)=>`<i class="${i<P.i?'done':i===P.i?'on':''}"></i>`).join("")}</div>`;
+    const bd = CFG.badge; CFG.badge = false;
+    const cards = d.tr.map((t,i)=>cardHTML(t,i,true,d.tr)).join("");
+    CFG.badge = bd;
+    app.innerHTML = `${prog}<p style="margin:0;color:#555">Esercizio ${P.i+1} di 5</p>
+      <p class="q">Viaggio: ${d.r.da} → ${d.r.a}</p>${goalChips(ex)}
+      <p>Tocca il treno che rispetta ${(ex.x?1:0)+(ex.y?1:0)+ex.o.length>1?"<b>tutte</b> le richieste":"la richiesta"}.</p>
+      <div class="cards">${cards}</div><div id="fb"></div>
+      <button class="go" id="pNext" hidden>${P.i===4?"Vedi il risultato":"Avanti"}</button>`;
+  } else {
+    const ok = P.res.filter(r=>r.ok).length;
+    app.innerHTML = `<h2>Risultato di ${esc(P.name||"alunno")}</h2><p class="score">${ok} su 5 esercizi giusti</p>
+      <table><tr><th>Viaggio</th><th>Richieste</th><th>Tua risposta</th><th>Esito</th></tr>
+      ${P.res.map(r=>`<tr><td>${r.v}</td><td>${r.g}</td><td>${r.a}</td><td>${r.ok?"✔":"✘"}</td></tr>`).join("")}</table>
+      <button class="go noprint" id="pAgain">Altri 5 esercizi</button>
+      <button class="go ghost noprint" id="pHome">Cambia le caselle</button>
+      <button class="go ghost noprint" id="pPrint">Stampa il risultato</button>
+      <button class="go site noprint" id="pSite">Passa alla scheda 2</button>`;
+  }
+}
+function startSession(){
+  if (!CRITS.some(([k])=>C[k])){ P.err = "Scegli almeno una casella."; P.step="home"; return; }
+  const l = newSession();
+  if (!l){ P.err = "Con queste caselle non riesco a creare esercizi con una sola risposta giusta. Prova ad aggiungere \"Arrivo entro\" o \"Parto dopo\", oppure togli una casella."; P.step="home"; return; }
+  P.err = ""; P.list = l; P.i = 0; P.res = []; P.answered = false; P.step = "qa";
+}
+function handleTrain(e){
+  const say = e.target.closest("[data-say]");
+  if (say){ e.preventDefault(); e.stopPropagation(); speak(trainText(exInfo(P.list[P.i]).tr[+say.dataset.say])); return; }
+  const cb = e.target.closest("[data-crit]");
+  if (cb){ C[cb.dataset.crit] = cb.checked; return; }
+  const id = e.target.id;
+  if (id==="pStart" || id==="pAgain"){ if (id==="pStart") P.name = $("#nm2").value; startSession(); render(); window.scrollTo(0,0); return; }
+  if (id==="pHome"){ P.step="home"; render(); return; }
+  if (id==="pPrint"){ window.print(); return; }
+  if (id==="pSite"){ TAB="site"; render(); return; }
+  if (id==="pNext"){ P.i++; P.answered=false; if (P.i>=5) P.step="end"; render(); window.scrollTo(0,0); return; }
+  const c = e.target.closest(".train.tap");
+  if (c && !P.answered){
+    P.answered = true;
+    const ex = P.list[P.i], d = exInfo(ex), i = +c.dataset.idx, ok = i===d.ans[0], t = d.tr[i], best = d.tr[d.ans[0]];
+    const cards = document.querySelectorAll(".train.tap");
+    cards.forEach((el,k)=>{ if (!d.valid.includes(k)) el.classList.add("dim"); });
+    cards[d.ans[0]].classList.add("right"); if (!ok) c.classList.add("wrong");
+    const why = d.tr.map((x,k)=>d.valid.includes(k)?null:`il treno delle ${x.dep} ${!d.okDep(x)?"parte troppo presto":"arriva troppo tardi"}`).filter(Boolean);
+    const L = [];
+    if (why.length) L.push("Esclusi dall'orario: "+why.join("; ")+".");
+    const times = o => d.sets[o].map(k=>d.tr[k].dep).join(", ");
+    ex.o.forEach(o=>{ const x = d.tr[d.sets[o][0]];
+      L.push(o==="p" ? `Costano meno (${eur(x.prezzo)}): treni delle ${times(o)}.` : o==="d" ? `Il più veloce (${fmtDur(dur(x))}): treno delle ${times(o)}.` : `Meno cambi (${x.cambi}): treni delle ${times(o)}.`); });
+    L.push(`Il treno giusto è quello delle ${best.dep}${ex.o.length>1?": è l'unico che ha tutte le caratteristiche":""}.`);
+    $("#fb").innerHTML = (ok?'<div class="fb ok">✔ Bravo! Risposta giusta.</div>':'<div class="fb ko">✘ Non è questo treno.</div>') + `<div class="hint">${L.join("<br>")}</div>`;
+    P.res.push({v:`${d.r.da} → ${d.r.a}`, g:goalTxt(ex), a:`${t.dep}→${t.arr}, ${eur(t.prezzo)}, ${t.cambi} cambi`, ok});
+    $("#pNext").hidden = false; $("#pNext").focus();
+  }
+}
+
+let fs = 20;
+$("#aPlus").onclick = ()=>{ fs=Math.min(30,fs+2); document.documentElement.style.setProperty("--fs",fs+"px"); };
+$("#aMinus").onclick = ()=>{ fs=Math.max(16,fs-2); document.documentElement.style.setProperty("--fs",fs+"px"); };
+
+$("#pwBtn").onclick = ()=>{
+  if ($("#pw").value===TEACHER_PASSWORD){ $("#tarea").hidden=true; $("#tpanel").hidden=false; $("#optBadge").checked=CFG.badge; $("#optVoice").checked=CFG.voice; }
+  else $("#pwErr").textContent = "Password errata.";
+};
+$("#optBadge").onchange = e=>{ CFG.badge=e.target.checked; };
+$("#optVoice").onchange = e=>{ CFG.voice=e.target.checked; };
+$("#applyJson").onclick = ()=>{
+  const msg = $("#jsonMsg");
+  try{
+    const d = JSON.parse($("#jsonBox").value || "{}");
+    for (const k in d){
+      if (!ROUTES[k]) throw new Error("Le chiavi valide sono: milano, roma.");
+      if (!Array.isArray(d[k]) || d[k].length<3) throw new Error("Servono almeno 3 treni per "+k+".");
+      d[k].forEach(t=>{ if(!/^\d\d:\d\d$/.test(t.dep)||!/^\d\d:\d\d$/.test(t.arr)||typeof t.prezzo!=="number") throw new Error("Controlla orari (HH:MM) e prezzo come numero: "+t.tipo); t.cambi=t.cambi||0; });
+    }
+    PRESET = d; msg.textContent="Dati applicati."; msg.style.color="#1d7a3e";
+  }catch(err){ msg.textContent="Errore: "+err.message; msg.style.color="#b3261e"; }
+};
+render();
+</script>
+</body>
+</html>
