@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leggere l'orologio nella vita di ogni giorno</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f3ea;--ink:#16202b;--navy:#17324d;--org:#d9480f;--sig:#f2b705;--ok:#1d7a3e;--ko:#b3261e;--line:#cfc8b6;--card:#fffdf7;--fs:20px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Atkinson Hyperlegible",Verdana,sans-serif;font-size:var(--fs);line-height:1.5}
+header{background:var(--navy);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-bottom:6px solid var(--sig)}
+header h1{margin:0;font-size:1.25em}
+.tools button{font:inherit;font-weight:700;background:#fff;color:var(--navy);border:0;border-radius:8px;padding:6px 14px;margin-left:6px;cursor:pointer}
+main{max-width:820px;margin:0 auto;padding:20px}
+button,input,select{font:inherit}
+.go{display:inline-block;background:var(--navy);color:#fff;border:0;border-radius:12px;padding:14px 26px;font-weight:700;cursor:pointer;margin:12px 8px 0 0}
+.go:focus-visible,.opt:focus-visible,.menu:focus-visible{outline:3px solid var(--sig)}
+.ghost{background:transparent;color:var(--navy);border:2px solid var(--navy)}
+input[type=text],select{width:100%;padding:10px;border:2px solid var(--navy);border-radius:10px;background:#fff;color:var(--ink)}
+label.f{display:block;font-weight:700;margin:12px 0 4px}
+.menu{display:block;width:100%;text-align:left;background:var(--card);border:3px solid var(--navy);border-radius:14px;padding:14px 18px;margin:12px 0;cursor:pointer;color:var(--ink)}
+.menu:hover{background:#fff3c4}.menu b{font-size:1.1em}.menu small{display:block;color:#444}
+.done{float:right;background:var(--ok);color:#fff;border-radius:20px;padding:0 12px;font-size:.8em}
+.prog{display:flex;gap:4px;margin:6px 0 16px}.prog i{flex:1;height:10px;border-radius:5px;background:var(--line)}
+.prog i.on{background:var(--navy)}.prog i.d{background:var(--ok)}
+.lab{margin:0;color:#555}
+.phrase{font-size:1.5em;font-weight:700;background:#fff;border:3px solid var(--navy);border-radius:14px;padding:14px 18px;margin:10px 0 16px}
+.hint{background:#fff3c4;border-left:6px solid var(--sig);padding:8px 12px;border-radius:6px;margin:10px 0}
+.err{background:#f8d7d4;border-left:6px solid var(--ko);padding:8px 12px;border-radius:6px;margin:10px 0;color:#7a1a14}
+.show{display:flex;flex-direction:column;align-items:center;margin:8px 0 12px}
+.ctx{background:var(--sig);color:#0f2438;font-weight:700;border-radius:20px;padding:2px 16px;margin-top:6px;text-align:center}
+.legend{font-size:.8em;margin-top:4px}.legend b{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:4px}
+.sel{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.sel label{flex:1;min-width:110px;font-weight:700}
+.opts{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.opt{text-align:center;background:var(--card);border:3px solid var(--navy);border-radius:14px;padding:14px;cursor:pointer;color:var(--ink);font-weight:700}
+.opt:hover{background:#fff3c4}.opt.right{background:#cfeedd;border-color:var(--ok)}.opt.wrong{background:#f8d7d4;border-color:var(--ko)}
+.fb{font-weight:700;margin:12px 0;padding:10px 14px;border-radius:10px}.fb.ok{background:#cfeedd;color:#0f4d26}.fb.ko{background:#f8d7d4;color:#7a1a14}
+table{width:100%;border-collapse:collapse;font-size:.8em}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:#ece7d6}
+.warn{background:#fff3c4;border-left:6px solid #d9480f;padding:10px 14px;border-radius:6px;margin:12px 0;font-weight:700}.tok{color:#1d7a3e;font-weight:700}.tko{color:#b3261e;font-weight:700}select.bad{border-color:#b3261e;background:#f8d7d4}select.good{border-color:#1d7a3e;background:#cfeedd}.opt:disabled{cursor:default}.opt.wrong:disabled{opacity:1}
+.score{font-size:1.6em;font-weight:700}
+@media print{header,.noprint{display:none}body{background:#fff;font-size:12px}}
+</style>
+</head>
+<body>
+<header><h1>🕒 Leggere l'orologio ogni giorno</h1>
+<div class="tools"><button id="aMinus" aria-label="Rimpicciolisci il testo">A−</button><button id="aPlus" aria-label="Ingrandisci il testo">A+</button></div></header>
+<main id="app"></main>
+<script>
+const BANK = {"e1":[{"q":"Cinque minuti alle tre di notte","t":175},{"q":"Le tre di notte","t":180},{"q":"Le otto e venti della mattina","t":500},{"q":"Le tre e mezza di notte","t":210},{"q":"Le dieci meno un quarto della sera","t":1305},{"q":"Cinque minuti alle tre del pomeriggio","t":895},{"q":"Le undici meno venti della mattina","t":640},{"q":"Le tre meno venti del pomeriggio","t":880},{"q":"Le dieci e un quarto della mattina","t":615},{"q":"Le due del pomeriggio","t":840},{"q":"Le sei della sera","t":1080},{"q":"Le sei e venti della sera","t":1100},{"q":"Le sette e mezza della sera","t":1170},{"q":"Dieci minuti alle nove della mattina","t":530},{"q":"Cinque minuti dopo le nove della sera","t":1265},{"q":"Cinque minuti dopo l'una del pomeriggio","t":785},{"q":"Le due e mezza del pomeriggio","t":870},{"q":"Dieci minuti alle quattro di notte","t":230},{"q":"Cinque minuti dopo l'una di notte","t":65},{"q":"Dieci minuti dopo le sei della sera","t":1090},{"q":"Le sette meno venti della sera","t":1120},{"q":"Dieci minuti alle cinque del pomeriggio","t":1010},{"q":"Dieci minuti dopo le sei della mattina","t":370},{"q":"Le due e venti di notte","t":140},{"q":"Le nove e un quarto della sera","t":1275},{"q":"Dieci minuti dopo le tre di notte","t":190},{"q":"Le cinque meno un quarto del pomeriggio","t":1005},{"q":"Le quattro e un quarto del pomeriggio","t":975},{"q":"Le due e un quarto di notte","t":135},{"q":"Le nove della mattina","t":540},{"q":"Cinque minuti alle dieci della mattina","t":595},{"q":"Le due e venti del pomeriggio","t":860},{"q":"Le quattro meno venti di notte","t":220},{"q":"Le quattro meno un quarto di notte","t":225},{"q":"Dieci minuti alle sette della sera","t":1130},{"q":"Cinque minuti alle otto della sera","t":1195},{"q":"Dieci minuti dopo l'una del pomeriggio","t":790},{"q":"Le sette meno un quarto della mattina","t":405},{"q":"Cinque minuti dopo le sette della mattina","t":425},{"q":"Le dieci e mezza della mattina","t":630}],"e2":[{"q":"Il film comincia alle 19.30 e dura due ore. A che ora finisce?","t":1290,"e":"19.30 + due ore = 21.30"},{"q":"Ora sono le 9.50. Ho iniziato i compiti un'ora fa. A che ora ho iniziato?","t":530,"e":"9.50 - un'ora = 8.50"},{"q":"Ho messo la torta in forno alle 14.10: deve cuocere quaranta minuti. A che ora la tolgo dal forno?","t":890,"e":"14.10 + quaranta minuti = 14.50"},{"q":"Sono le 6.55. Sono arrivato a scuola dieci minuti fa. A che ora sono arrivato?","t":405,"e":"6.55 - dieci minuti = 6.45"},{"q":"Mezz'ora fa mi hanno chiamato al telefono. Ora sono le 9.20. A che ora mi hanno chiamato?","t":530,"e":"9.20 - mezz'ora = 8.50"},{"q":"Ho messo la torta in forno alle 8.40: deve cuocere un'ora e un quarto. A che ora la tolgo dal forno?","t":595,"e":"8.40 + un'ora e un quarto = 9.55"},{"q":"Sono le 8.50. Ci vediamo in piazza tra due ore. A che ora ci vediamo?","t":650,"e":"8.50 + due ore = 10.50"},{"q":"Ora sono le 6.15. Tra mezz'ora comincia il film. A che ora comincia?","t":405,"e":"6.15 + mezz'ora = 6.45"},{"q":"La visita dal dottore finisce alle 20.35 e dura mezz'ora. A che ora è cominciata?","t":1205,"e":"20.35 - mezz'ora = 20.05"},{"q":"Il bus è passato due ore e mezza fa. Ora sono le 9.15. A che ora è passato il bus?","t":405,"e":"9.15 - due ore e mezza = 6.45"},{"q":"Sono le 12.15. Sono arrivato a scuola un'ora e un quarto fa. A che ora sono arrivato?","t":660,"e":"12.15 - un'ora e un quarto = 11.00"},{"q":"Il bus è passato dieci minuti fa. Ora sono le 7.25. A che ora è passato il bus?","t":435,"e":"7.25 - dieci minuti = 7.15"},{"q":"Ora sono le 11.25. Tra un'ora comincia il film. A che ora comincia?","t":745,"e":"11.25 + un'ora = 12.25"},{"q":"Il bus è passato un'ora fa. Ora sono le 16.15. A che ora è passato il bus?","t":915,"e":"16.15 - un'ora = 15.15"},{"q":"Il concerto finisce alle 11.05 e dura quaranta minuti. A che ora è cominciato?","t":625,"e":"11.05 - quaranta minuti = 10.25"},{"q":"Mezz'ora fa mi hanno chiamato al telefono. Ora sono le 16.10. A che ora mi hanno chiamato?","t":940,"e":"16.10 - mezz'ora = 15.40"},{"q":"Ora sono le 13.00. Ho iniziato i compiti due ore fa. A che ora ho iniziato?","t":660,"e":"13.00 - due ore = 11.00"},{"q":"Sono le 19.05. Il treno parte tra due ore. A che ora parte il treno?","t":1265,"e":"19.05 + due ore = 21.05"},{"q":"Il concerto finisce alle 8.40 e dura un quarto d'ora. A che ora è cominciato?","t":505,"e":"8.40 - un quarto d'ora = 8.25"},{"q":"Ho messo la torta in forno alle 19.15: deve cuocere tre quarti d'ora. A che ora la tolgo dal forno?","t":1200,"e":"19.15 + tre quarti d'ora = 20.00"},{"q":"Il film comincia alle 16.15 e dura due ore. A che ora finisce?","t":1095,"e":"16.15 + due ore = 18.15"},{"q":"La partita comincia alle 10.50 e dura quaranta minuti. A che ora finisce?","t":690,"e":"10.50 + quaranta minuti = 11.30"},{"q":"Sono le 15.25. Il treno parte tra mezz'ora. A che ora parte il treno?","t":955,"e":"15.25 + mezz'ora = 15.55"},{"q":"La partita comincia alle 6.10 e dura quaranta minuti. A che ora finisce?","t":410,"e":"6.10 + quaranta minuti = 6.50"},{"q":"Sono le 18.40. Ci vediamo in piazza tra un'ora. A che ora ci vediamo?","t":1180,"e":"18.40 + un'ora = 19.40"},{"q":"Ora sono le 7.35. Tra un quarto d'ora comincia il film. A che ora comincia?","t":470,"e":"7.35 + un quarto d'ora = 7.50"},{"q":"Due ore e mezza fa mi hanno chiamato al telefono. Ora sono le 17.45. A che ora mi hanno chiamato?","t":915,"e":"17.45 - due ore e mezza = 15.15"},{"q":"Sono le 11.15. Tra due ore suona la campanella. A che ora suona?","t":795,"e":"11.15 + due ore = 13.15"},{"q":"Sono le 8.15. Tra un quarto d'ora suona la campanella. A che ora suona?","t":510,"e":"8.15 + un quarto d'ora = 8.30"},{"q":"La visita dal dottore finisce alle 10.20 e dura mezz'ora. A che ora è cominciata?","t":590,"e":"10.20 - mezz'ora = 9.50"},{"q":"Sono le 19.55 e metto la pasta sul fuoco: sarà pronta tra un'ora e mezza. A che ora sarà pronta?","t":1285,"e":"19.55 + un'ora e mezza = 21.25"},{"q":"Il concerto finisce alle 7.00 e dura un'ora. A che ora è cominciato?","t":360,"e":"7.00 - un'ora = 6.00"},{"q":"Sono le 9.40 e metto la pasta sul fuoco: sarà pronta tra un'ora e mezza. A che ora sarà pronta?","t":670,"e":"9.40 + un'ora e mezza = 11.10"},{"q":"Ora sono le 11.15. Ho iniziato i compiti un'ora e un quarto fa. A che ora ho iniziato?","t":600,"e":"11.15 - un'ora e un quarto = 10.00"},{"q":"La visita dal dottore finisce alle 12.00 e dura venti minuti. A che ora è cominciata?","t":700,"e":"12.00 - venti minuti = 11.40"},{"q":"La partita comincia alle 10.25 e dura un quarto d'ora. A che ora finisce?","t":640,"e":"10.25 + un quarto d'ora = 10.40"},{"q":"Sono le 13.50. Tra due ore suona la campanella. A che ora suona?","t":950,"e":"13.50 + due ore = 15.50"},{"q":"Sono le 14.45. Il treno parte tra quaranta minuti. A che ora parte il treno?","t":925,"e":"14.45 + quaranta minuti = 15.25"},{"q":"Sono le 11.55 e metto la pasta sul fuoco: sarà pronta tra un quarto d'ora. A che ora sarà pronta?","t":730,"e":"11.55 + un quarto d'ora = 12.10"},{"q":"Il film comincia alle 16.55 e dura dieci minuti. A che ora finisce?","t":1025,"e":"16.55 + dieci minuti = 17.05"}],"e3":[{"s":"Ti lavi i denti prima di andare a letto.","t":1310},{"s":"Stai facendo merenda.","t":875},{"s":"È appena passata la mezzanotte: tutti dormono.","t":225},{"s":"È l'ora di pranzo in famiglia.","t":830},{"s":"Stai facendo i compiti.","t":1045},{"s":"Ti lavi i denti dopo colazione.","t":425},{"s":"Stai facendo colazione.","t":395},{"s":"È l'ora di pranzo in famiglia.","t":795},{"s":"Sei in classe con i compagni.","t":705},{"s":"Aiuti a preparare la cena.","t":1190},{"s":"È notte fonda: sei nel tuo letto.","t":290},{"s":"È l'ora della ricreazione.","t":650},{"s":"Aiuti a preparare la cena.","t":1100},{"s":"Sei a scuola durante la lezione.","t":595},{"s":"Ti lavi i denti prima di andare a letto.","t":1355},{"s":"È l'ora di pranzo in famiglia.","t":770},{"s":"Sei a scuola durante la lezione.","t":620},{"s":"Stai facendo i compiti.","t":860},{"s":"Sei in classe con i compagni.","t":500},{"s":"Stai cenando con la famiglia.","t":1165},{"s":"Fuori è buio ed è ora di andare a letto.","t":1260},{"s":"Giochi al parco con il sole.","t":1070},{"s":"È appena passata la mezzanotte: tutti dormono.","t":30},{"s":"Ti lavi i denti prima di andare a letto.","t":1280},{"s":"Sei a scuola durante la lezione.","t":580},{"s":"Sei a scuola durante la lezione.","t":680},{"s":"Stai facendo i compiti.","t":910},{"s":"È notte fonda: sei nel tuo letto.","t":50},{"s":"È l'ora di pranzo in famiglia.","t":735},{"s":"Ti lavi i denti dopo colazione.","t":305},{"s":"Ti lavi i denti dopo colazione.","t":475},{"s":"Giochi al parco con il sole.","t":1015},{"s":"Aiuti a preparare la cena.","t":1130},{"s":"Sei a scuola durante la lezione.","t":515},{"s":"È appena passata la mezzanotte: tutti dormono.","t":45},{"s":"Stai facendo merenda.","t":945},{"s":"Il sole sta tramontando.","t":1185},{"s":"Stai facendo colazione.","t":320},{"s":"Stai facendo merenda.","t":975},{"s":"Stai facendo colazione.","t":445}]};
+const EX = {
+ 1:{t:"Esercizio 1 · Leggere l'ora con le parole",d:"“Tre e un quarto del pomeriggio”, “meno un quarto”, “cinque minuti alle…”",opts:[5,10,15,20]},
+ 2:{t:"Esercizio 2 · Avanti e indietro nel tempo",d:"“Tra un'ora e mezza…”, “un quarto d'ora fa…”: fai il calcolo",opts:[5,10,15,20]},
+ 3:{t:"Esercizio 3 · Orologio con le lancette e A.M./P.M.",d:"Guarda le lancette e scegli ore, minuti e A.M. o P.M.",opts:[5,10,15,20]},
+ 4:{t:"Esercizio 4 · Le fasce orarie (più facile)",d:"Quando si fa colazione? Quando apre la banca? Scegli la fascia giusta",opts:[5,10,15]}
+};
+/* [domanda, da, a]  (a = null: orario singolo) */
+const A4 = [
+ ["In quale fascia oraria si fa colazione?","07:00","09:00"],["In quale fascia oraria si va a scuola?","07:45","08:30"],
+ ["In quale fascia oraria si pranza?","12:00","14:30"],["In quale fascia oraria si cena?","19:00","21:00"],
+ ["In quale fascia oraria ci si lava i denti dopo pranzo?","12:30","14:30"],["In quale fascia oraria ci si lava i denti la sera?","19:30","22:00"],
+ ["In quale fascia oraria ci si lava i denti dopo colazione?","07:00","08:00"],["In quale fascia oraria sono aperti i negozi nel pomeriggio?","15:00","19:00"],
+ ["In quale fascia oraria sono aperti gli uffici del Comune?","08:30","13:00"],["In quale fascia oraria sono aperti gli uffici postali?","08:30","13:30"],
+ ["In quale fascia oraria è aperta la banca?","08:30","13:30"],["In quale fascia oraria i negozi sono chiusi per la pausa pranzo?","13:00","15:00"],
+ ["A che ora riapre il negozio dopo la pausa pranzo?","15:00",null],["In quale fascia oraria è aperta la pizzeria la sera?","19:00","23:00"],
+ ["In quale fascia oraria è aperto il ristorante a pranzo?","12:00","15:00"],["In quale fascia oraria si va a letto?","20:30","22:00"],
+ ["In quale fascia oraria si fa merenda?","16:00","17:30"],["In quale fascia oraria si fanno i compiti?","15:00","18:00"],
+ ["In quale fascia oraria ci si sveglia per andare a scuola?","06:30","07:30"],["In quale fascia oraria si esce da scuola?","13:00","16:00"],
+ ["In quale fascia oraria è aperta la farmacia la mattina?","08:30","12:30"],["In quale fascia oraria si gioca al parco?","16:00","18:30"],
+ ["In quale fascia oraria è aperta la biblioteca la mattina?","09:00","13:00"],["In quale fascia oraria il bar è aperto per la colazione?","06:30","10:00"],
+ ["In quale fascia oraria è aperto il corso di nuoto serale?","18:00","20:00"]
+];
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const p2 = n => String(n).padStart(2,"0");
+const H = t => Math.floor(t/60), M = t => t%60;
+const hm = t => `${p2(H(t))}:${p2(M(t))}`;
+const dot = t => `${H(t)}.${p2(M(t))}`;
+const toMin = s => { const [h,m]=s.split(":").map(Number); return h*60+m; };
+const rnd = n => Math.floor(Math.random()*n);
+const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
+const speak = txt => { try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(txt); u.lang="it-IT"; u.rate=.9; speechSynthesis.speak(u);}catch(e){} };
+const slug = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+
+let U = {cognome:"", nome:"", classe:"", done:{}};
+let X = null, screen = "data", err = "";
+
+/* orologio analogico */
+function hand(a,len,w,c){ const r=a*Math.PI/180; return `<line x1="110" y1="110" x2="${(110+Math.sin(r)*len).toFixed(1)}" y2="${(110-Math.cos(r)*len).toFixed(1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`; }
+function clock(t,sz){ const h=H(t), m=M(t);
+  let s=`<svg viewBox="0 0 220 220" width="${sz}" height="${sz}" role="img" aria-label="Orologio con le lancette"><circle cx="110" cy="110" r="104" fill="#fffdf7" stroke="#17324d" stroke-width="6"/>`;
+  for(let i=0;i<60;i++){ const a=i*6*Math.PI/180,big=i%5===0,r1=big?88:94; s+=`<line x1="${(110+Math.sin(a)*r1).toFixed(1)}" y1="${(110-Math.cos(a)*r1).toFixed(1)}" x2="${(110+Math.sin(a)*100).toFixed(1)}" y2="${(110-Math.cos(a)*100).toFixed(1)}" stroke="#17324d" stroke-width="${big?3:1}"/>`; }
+  for(let n=1;n<=12;n++){ const a=n*30*Math.PI/180; s+=`<text x="${(110+Math.sin(a)*72).toFixed(1)}" y="${(110-Math.cos(a)*72+7).toFixed(1)}" text-anchor="middle" font-size="22" font-weight="700" fill="#16202b">${n}</text>`; }
+  return s+hand(((h%12)+m/60)*30,50,9,"#17324d")+hand(m*6,80,5,"#d9480f")+`<circle cx="110" cy="110" r="7" fill="#16202b"/></svg>`; }
+
+/* costruzione domande */
+function build(ex,n){
+  if (ex===4){
+    return shuffle(A4).slice(0,n).map(([q,a,b])=>{
+      const A=toMin(a), L=b?toMin(b)-A:0, lab=(s,e)=>e==null?`alle ${dot(s)}`:`dalle ${dot(s)} alle ${dot(e)}`;
+      let wrong=[];
+      if (!b){ wrong = shuffle([750,780,810,840,870,930,960,1020].filter(x=>x!==A)).slice(0,3).map(x=>lab(x)); }
+      else { const c=[]; for(let s=360;s+L<=1410;s+=30) if(s+L<=A||s>=A+L) c.push(s);
+        for(const s of shuffle(c)){ if(wrong.every(w=>Math.abs(w.s-s)>=60)) wrong.push({s}); if(wrong.length===3) break; }
+        wrong = wrong.map(w=>lab(w.s,w.s+L)); }
+      const right = b?lab(A,toMin(b)):lab(A);
+      return {q, opts:shuffle([right,...wrong]), right, expl:`${right.charAt(0).toUpperCase()+right.slice(1)}.`};
+    });
+  }
+  const items = shuffle(BANK["e"+ex]).slice(0,n);
+  return items.map(it=>{
+    if (ex===1) return {q:it.q, t:it.t, expl:`${it.q} = ore ${hm(it.t)}`};
+    if (ex===2) return {q:it.q, t:it.t, expl:`${it.e}. Risposta: ore ${hm(it.t)}`};
+    const h12=H(it.t)%12||12, ap=it.t<720?"A.M.":"P.M.";
+    return {q:it.s, t:it.t, expl:`L'orologio segna le ${h12}:${p2(M(it.t))} ${ap} (in 24 ore: ${hm(it.t)}).`};
+  });
+}
+
+/* schermate */
+const TIPO={1:"Leggere l'ora con le parole",2:"Calcoli sull'ora (avanti e indietro nel tempo)",3:"Orologio con le lancette e A.M./P.M.",4:"Fasce orarie di attività e aperture"};
+const MINSTEP=5, MINMODE="ogni 5 minuti (00, 05, 10…)";
+U.log=[]; U.dirty=false;
+function render(){
+  const app=$("#app");
+  if (screen==="data"){
+    app.innerHTML=`<h2>I tuoi dati</h2><label class="f" for="cg">Cognome</label><input type="text" id="cg" value="${esc(U.cognome)}" autocomplete="off">
+      <label class="f" for="nm">Nome</label><input type="text" id="nm" value="${esc(U.nome)}" autocomplete="off">
+      <label class="f" for="cl">Classe</label><input type="text" id="cl" value="${esc(U.classe)}" autocomplete="off" placeholder="es. 2A">
+      ${err?`<div class="err" role="alert">${err}</div>`:""}<button class="go" id="goMenu">Continua</button>`;
+  } else if (screen==="menu"){
+    app.innerHTML=`<h2>Ciao ${esc(U.nome)}! Quale esercizio vuoi fare?</h2>
+      ${U.dirty&&U.log.length?`<div class="warn">⚠ Hai risultati non ancora stampati. Prima di chiudere l'app apri il report e stampalo.</div>`:""}
+      ${[1,2,3,4].map(k=>`<button class="menu" data-ex="${k}"><b>${EX[k].t}</b><small>${EX[k].d}</small></button>`).join("")}
+      ${U.log.length?`<button class="go" id="rep">📄 Report e stampa (${U.log.length} ${U.log.length===1?"esercizio svolto":"esercizi svolti"})</button>`:""}
+      <button class="go ghost" id="chg">Cambia alunno</button>`;
+  } else if (screen==="setup"){
+    app.innerHTML=`<h2>${EX[X.ex].t}</h2><p>${EX[X.ex].d}</p>
+      ${X.ex<4?`<p class="hint">Quando hai scelto tutti i selettori l'app controlla da sola. Se la risposta è sbagliata diventa rossa e puoi riprovare.</p>`:`<p class="hint">Tocca la fascia oraria giusta. Se è sbagliata diventa rossa e puoi riprovare.</p>`}
+      <label class="f" for="nq">Quante domande vuoi fare?</label>
+      <select id="nq">${EX[X.ex].opts.map(n=>`<option>${n}</option>`).join("")}</select>
+      <button class="go" id="start">Inizia</button><button class="go ghost" id="back">Torna al menu</button>`;
+  } else if (screen==="qa") renderQ();
+  else if (screen==="end") renderEnd();
+  else renderReport();
+}
+function sel(id,lab,opts){ return `<label>${lab}<select id="${id}"><option value="">—</option>${opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select></label>`; }
+function renderQ(){
+  const q=X.qs[X.i], n=X.qs.length;
+  let correct;
+  if (X.ex===4) correct=q.right; else if (X.ex===3){ const h=H(q.t)%12||12; correct=`${h}:${p2(M(q.t))} ${q.t<720?"A.M.":"P.M."}`; } else correct=`ore ${hm(q.t)}`;
+  X.cur={n:X.i+1, q:(X.ex===3?"Orologio con le lancette · scena: ":"")+q.q, correct, tent:[], risolta:false, mostrata:false}; X.rec.items.push(X.cur); X.locked=false;
+  const prog=`<div class="prog" aria-label="Domanda ${X.i+1} di ${n}">${X.qs.map((x,i)=>`<i class="${i<X.i?'d':i===X.i?'on':''}"></i>`).join("")}</div>`;
+  const mins=Array.from({length:60/MINSTEP},(_,i)=>[i*MINSTEP,p2(i*MINSTEP)]);
+  const h24=Array.from({length:24},(_,h)=>[h,p2(h)]), h12=Array.from({length:12},(_,i)=>[i+1,i+1]);
+  let b=`${prog}<p class="lab">Domanda ${X.i+1} di ${n}</p>`;
+  if (X.ex===1) b+=`<p>Imposta l'ora (ore da 0 a 23):</p><div class="phrase">${esc(q.q)}</div>`;
+  if (X.ex===2) b+=`<div class="phrase">${esc(q.q)}</div><p>Imposta l'ora (ore da 0 a 23):</p>`;
+  if (X.ex===3) b+=`<div class="show">${clock(q.t,260)}<div class="legend"><b style="background:#17324d"></b>ore (lancetta corta) &nbsp;<b style="background:#d9480f"></b>minuti (lancetta lunga)</div><span class="ctx">${esc(q.q)}</span></div><p class="hint">A.M. = dalla mezzanotte a mezzogiorno. P.M. = da mezzogiorno a mezzanotte (pomeriggio e sera).</p>`;
+  if (X.ex<4){
+    const ap=X.ex===3?sel("ap","A.M. o P.M.",[["AM","A.M. (mattina)"],["PM","P.M. (pomeriggio/sera)"]]):"";
+    b+=`<div class="sel">${sel("h","Ore",X.ex===3?h12:h24)}${sel("m","Minuti",mins)}${ap}</div>`;
+  } else b+=`<p style="font-size:1.25em;font-weight:700">${esc(q.q)}</p><div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-o="${i}">${o}</button>`).join("")}</div>`;
+  b+=`<div id="fb"></div><button class="go ghost" id="reveal" hidden>Non lo so: mostra la risposta</button><button class="go" id="next" hidden>${X.i===n-1?"Fine esercizio":"Avanti"}</button><br><button class="go ghost" data-say="${esc(q.q)}" style="margin-top:12px">🔊 Leggi</button>`;
+  $("#app").innerHTML=b;
+}
+function attempt(given,ok){
+  const c=X.cur, q=X.qs[X.i]; c.tent.push({given,ok}); U.dirty=true;
+  if (ok){ c.risolta=true; X.locked=true; $("#fb").innerHTML=`<div class="fb ok">✔ Giusto!</div><div class="hint">${esc(q.expl)}</div>`; $("#reveal").hidden=true; $("#next").hidden=false; $("#next").focus(); }
+  else { $("#fb").innerHTML=`<div class="fb ko">✘ Non è corretto: riprova.</div>`; if (c.tent.filter(t=>!t.ok).length>=2) $("#reveal").hidden=false; }
+}
+function autoCheck(){
+  if (!X||screen!=="qa"||X.locked||X.ex===4) return;
+  const h=$("#h").value, mi=$("#m").value, ap=$("#ap")?$("#ap").value:"x";
+  if (h===""||mi===""||ap==="") return;
+  const q=X.qs[X.i]; let ok, given;
+  if (X.ex===3){ const h12=H(q.t)%12||12, a=q.t<720?"AM":"PM"; ok=(+h===h12&&+mi===M(q.t)&&ap===a); given=`${h}:${p2(mi)} ${ap==="AM"?"A.M.":"P.M."}`; }
+  else { ok=(+h*60+ +mi===q.t); given=`ore ${p2(h)}:${p2(mi)}`; }
+  attempt(given,ok);
+  document.querySelectorAll("#h,#m,#ap").forEach(s=>{ s.classList.toggle("bad",!ok); s.classList.toggle("good",ok); if (ok) s.disabled=true; });
+}
+function stats(r){
+  const it=r.items;
+  return {primo:it.filter(c=>c.tent[0]&&c.tent[0].ok).length, tent:it.reduce((s,c)=>s+c.tent.filter(t=>!t.mostrata).length,0), err:it.reduce((s,c)=>s+c.tent.filter(t=>!t.ok&&!t.mostrata).length,0), mostrate:it.filter(c=>c.mostrata).length, fatte:it.filter(c=>c.tent.length).length};
+}
+function esito(c){ if (c.mostrata) return "✘ risposta mostrata"; if (!c.risolta) return "— non completata"; const k=c.tent.length; return k===1?"✔ al 1° tentativo":`✔ dopo ${k} tentativi`; }
+function reportBody(){
+  const tot=U.log.reduce((a,r)=>{const s=stats(r); a.d+=r.items.length; a.p+=s.primo; return a;},{d:0,p:0});
+  let h=`<p><b>Esercizi svolti: ${U.log.length}</b> · domande: ${tot.d} · giuste al primo tentativo: ${tot.p}</p>`;
+  U.log.forEach((r,k)=>{ const s=stats(r);
+    h+=`<h3>${k+1}. ${esc(r.titolo)}</h3>
+    <p>Modalità scelta: <b>${r.n} domande</b> (a caso da una banca di ${r.banca}) · Tipo di esercizio: ${esc(r.tipo)}${r.ex<4?` · Minuti nel selettore: ${MINMODE}`:""}<br>Svolto il ${esc(r.quando)}${s.fatte<r.n?` · <b>incompleto (${s.fatte} domande su ${r.n})</b>`:""}</p>
+    <p><b>Giuste al primo tentativo: ${s.primo} su ${r.n}</b> · tentativi totali: ${s.tent} · tentativi sbagliati: ${s.err}${s.mostrate?` · risposte mostrate: ${s.mostrate}`:""}</p>
+    <table><tr><th>N.</th><th>Domanda</th><th>Tentativi</th><th>Risposta corretta</th><th>Esito</th></tr>${r.items.map(c=>`<tr><td>${c.n}</td><td>${esc(c.q)}</td><td>${c.tent.length?c.tent.map(t=>`<span class="${t.ok?"tok":"tko"}">${t.ok?"✔":"✘"} ${esc(t.given)}</span>`).join("<br>"):"—"}</td><td>${esc(c.correct)}</td><td>${esito(c)}</td></tr>`).join("")}</table>`; });
+  return h;
+}
+function renderEnd(){
+  const r=X.rec, s=stats(r);
+  $("#app").innerHTML=`<h2>Esercizio finito!</h2><p class="score">${s.primo} su ${r.n} giuste al primo tentativo</p><p>Tentativi totali: ${s.tent} · tentativi sbagliati: ${s.err}</p>
+    <div class="warn">⚠ Prima di chiudere l'app devi stampare il report.</div>
+    <button class="go" id="rep">📄 Vedi e stampa il report</button><button class="go ghost" id="back">Torna al menu per fare un altro esercizio</button>`;
+}
+function renderReport(){
+  $("#app").innerHTML=`<h2>Il mio report</h2><p><b>${esc(U.cognome)} ${esc(U.nome)}</b> · classe ${esc(U.classe)}</p>
+    ${U.log.length?reportBody():"<p>Non hai ancora svolto nessun esercizio.</p>"}
+    ${U.log.length?(U.dirty?`<div class="warn noprint">⚠ Devi stampare il report prima di chiudere l'app.</div>`:`<div class="fb ok noprint">✔ Report stampato.</div>`):""}
+    ${U.log.length?`<button class="go noprint" id="print">🖨 Stampa il report</button><button class="go ghost noprint" id="save">💾 Salva anche come file</button>`:""}
+    <button class="go ghost noprint" id="back">Torna al menu</button>`;
+}
+function saveReport(){
+  const page=`<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Report</title><style>body{font-family:Verdana,sans-serif;max-width:860px;margin:20px auto;padding:0 16px}table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:12px}th,td{border:1px solid #999;padding:5px;text-align:left;vertical-align:top}th{background:#eee}.tok{color:#1d7a3e;font-weight:bold}.tko{color:#b3261e;font-weight:bold}</style></head><body><h1>Report esercizi</h1><p><b>Cognome:</b> ${esc(U.cognome)}<br><b>Nome:</b> ${esc(U.nome)}<br><b>Classe:</b> ${esc(U.classe)}<br><b>Data:</b> ${new Date().toLocaleString("it-IT")}</p>${reportBody()}</body></html>`;
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([page],{type:"text/html"}));
+  a.download=`report_${slug(U.cognome)}_${slug(U.nome)}.html`; document.body.appendChild(a); a.click(); a.remove();
+}
+document.addEventListener("click",e=>{
+  const sy=e.target.closest("[data-say]"); if (sy){ speak(sy.dataset.say); return; }
+  const id=e.target.id;
+  if (id==="goMenu"){ U.cognome=$("#cg").value.trim(); U.nome=$("#nm").value.trim(); U.classe=$("#cl").value.trim();
+    if (!U.cognome||!U.nome||!U.classe) err="Scrivi cognome, nome e classe."; else { err=""; screen="menu"; } render(); return; }
+  if (id==="chg"){ if (U.dirty&&U.log.length){ alert("Prima di cambiare alunno devi stampare il report."); screen="report"; render(); return; }
+    U={cognome:"",nome:"",classe:"",done:{},log:[],dirty:false}; screen="data"; render(); return; }
+  const m=e.target.closest("[data-ex]"); if (m){ X={ex:+m.dataset.ex}; screen="setup"; render(); return; }
+  if (id==="back"){ screen="menu"; render(); return; }
+  if (id==="rep"){ screen="report"; render(); window.scrollTo(0,0); return; }
+  if (id==="start"){ const n=+$("#nq").value; X.qs=build(X.ex,n); X.i=0;
+    X.rec={ex:X.ex,titolo:EX[X.ex].t,tipo:TIPO[X.ex],n,banca:X.ex===4?A4.length:40,quando:new Date().toLocaleString("it-IT"),items:[]}; U.log.push(X.rec); U.dirty=true;
+    screen="qa"; render(); window.scrollTo(0,0); return; }
+  const o=e.target.closest("[data-o]");
+  if (o && X && !X.locked && !o.disabled){ const q=X.qs[X.i], txt=q.opts[+o.dataset.o], ok=txt===q.right;
+    if (ok){ o.classList.add("right"); document.querySelectorAll(".opt").forEach(b=>b.disabled=true); } else { o.classList.add("wrong"); o.disabled=true; }
+    attempt(txt,ok); return; }
+  if (id==="reveal"){ const c=X.cur, q=X.qs[X.i]; c.mostrata=true; c.tent.push({given:"(risposta mostrata)",ok:false,mostrata:true}); X.locked=true; U.dirty=true;
+    document.querySelectorAll("#h,#m,#ap").forEach(s=>s.disabled=true);
+    document.querySelectorAll(".opt").forEach((b,i)=>{ if (q.opts[i]===q.right) b.classList.add("right"); b.disabled=true; });
+    $("#fb").innerHTML=`<div class="fb ko">La risposta giusta è: ${esc(c.correct)}</div><div class="hint">${esc(q.expl)}</div>`; $("#reveal").hidden=true; $("#next").hidden=false; $("#next").focus(); return; }
+  if (id==="next"){ X.i++; if (X.i>=X.qs.length) screen="end"; render(); window.scrollTo(0,0); return; }
+  if (id==="save") saveReport();
+  if (id==="print") window.print();
+});
+document.addEventListener("change",e=>{ if (["h","m","ap"].includes(e.target.id)) autoCheck(); });
+window.addEventListener("afterprint",()=>{ if (screen==="report"&&U.log.length){ U.dirty=false; render(); } });
+window.addEventListener("beforeunload",e=>{ if (U.dirty&&U.log.length){ e.preventDefault(); e.returnValue=""; } });
+render();
+</script>
+</body>
+</html>

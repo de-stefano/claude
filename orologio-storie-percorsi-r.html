@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Missioni del Tempo · percorso base e avanzato</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f3ea;--ink:#16202b;--navy:#17324d;--org:#d9480f;--sig:#f2b705;--ok:#1d7a3e;--ko:#b3261e;--line:#cfc8b6;--card:#fffdf7;--fs:20px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Atkinson Hyperlegible",Verdana,sans-serif;font-size:var(--fs);line-height:1.5}
+header{background:var(--navy);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-bottom:6px solid var(--sig)}
+header h1{margin:0;font-size:1.25em}
+.tools button{font:inherit;font-weight:700;background:#fff;color:var(--navy);border:0;border-radius:8px;padding:6px 14px;margin-left:6px;cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:20px}
+button,input,select{font:inherit}
+.go{display:inline-block;background:var(--navy);color:#fff;border:0;border-radius:12px;padding:14px 26px;font-weight:700;cursor:pointer;margin:12px 8px 0 0}
+.go:focus-visible,.opt:focus-visible,.menu:focus-visible{outline:3px solid var(--sig)}
+.ghost{background:transparent;color:var(--navy);border:2px solid var(--navy)}
+input[type=text],select{width:100%;padding:10px;border:2px solid var(--navy);border-radius:10px;background:#fff;color:var(--ink)}
+label.f{display:block;font-weight:700;margin:12px 0 4px}
+.menu{display:block;width:100%;text-align:left;background:var(--card);border:3px solid var(--navy);border-radius:14px;padding:16px 20px;margin:14px 0;cursor:pointer;color:var(--ink)}
+.menu:hover{background:#fff3c4}.menu b{font-size:1.12em}.menu small{display:block;color:#444;margin-top:4px}
+.done{float:right;background:var(--ok);color:#fff;border-radius:20px;padding:2px 12px;font-size:.8em}
+.daybar{display:flex;gap:6px;margin:6px 0 14px;flex-wrap:wrap}
+.daybar span{flex:1;min-width:110px;text-align:center;padding:4px 8px;border-radius:20px;font-size:.8em;font-weight:700;background:var(--line);color:#444}
+.daybar span.active{background:var(--sig);color:#0f2438}
+.daybar span.past{background:var(--ok);color:#fff}
+.prog{display:flex;gap:4px;margin:6px 0 16px}.prog i{flex:1;height:10px;border-radius:5px;background:var(--line)}
+.prog i.on{background:var(--navy)}.prog i.d{background:var(--ok)}
+.lab{margin:0;color:#555;font-weight:700}
+.storycard{background:var(--card);border:3px solid var(--navy);border-radius:16px;padding:16px 20px;margin:12px 0 16px}
+.speaker{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.avatar{font-size:2em;background:#ece7d6;border:2px solid var(--navy);border-radius:50%;width:56px;height:56px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.role{font-weight:700;color:var(--navy);font-size:1.05em}
+.badge{display:inline-block;background:#ece7d6;color:var(--ink);border-radius:12px;padding:1px 10px;font-size:.78em;font-weight:700;margin-left:6px}
+.bubble{font-size:1.2em;font-weight:700;background:#fff;border:2px solid var(--navy);border-radius:12px;padding:12px 16px;margin:8px 0}
+.refbox{display:flex;flex-wrap:wrap;align-items:center;gap:16px;background:#fff3c4;border-left:6px solid var(--sig);padding:10px 14px;border-radius:8px;margin:12px 0}
+.refbox .dig{font-size:1.25em;font-weight:700;color:var(--navy)}
+.hint{background:#fff3c4;border-left:6px solid var(--sig);padding:8px 12px;border-radius:6px;margin:10px 0}
+.err{background:#f8d7d4;border-left:6px solid var(--ko);padding:8px 12px;border-radius:6px;margin:10px 0;color:#7a1a14}
+.legend{font-size:.8em;margin-top:4px}.legend b{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:4px}
+.sel{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-top:10px}.sel label{flex:1;min-width:120px;font-weight:700}
+.opts{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-top:10px}
+.opt{text-align:center;background:var(--card);border:3px solid var(--navy);border-radius:14px;padding:14px;cursor:pointer;color:var(--ink);font-weight:700}
+.opt:hover{background:#fff3c4}.opt.right{background:#cfeedd;border-color:var(--ok)}.opt.wrong{background:#f8d7d4;border-color:var(--ko)}
+.fb{font-weight:700;margin:12px 0;padding:10px 14px;border-radius:10px}.fb.ok{background:#cfeedd;color:#0f4d26}.fb.ko{background:#f8d7d4;color:#7a1a14}
+table{width:100%;border-collapse:collapse;font-size:.8em}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:#ece7d6}
+.warn{background:#fff3c4;border-left:6px solid #d9480f;padding:10px 14px;border-radius:6px;margin:12px 0;font-weight:700}.tok{color:#1d7a3e;font-weight:700}.tko{color:#b3261e;font-weight:700}select.bad{border-color:#b3261e;background:#f8d7d4}select.good{border-color:#1d7a3e;background:#cfeedd}.opt:disabled{cursor:default}.opt.wrong:disabled{opacity:1}
+.pathbar{background:#ece7d6;border-radius:10px;padding:6px 12px;margin:8px 0;display:flex;flex-wrap:wrap;align-items:center;gap:10px}.go.sm{padding:4px 12px;margin:0;font-size:.8em}
+.score{font-size:1.6em;font-weight:700}
+@media print{header,.noprint{display:none}body{background:#fff;font-size:12px}}
+</style>
+</head>
+<body>
+<header><h1>🧭 Missioni del Tempo · La tua giornata sull'orologio</h1>
+<div class="tools"><button id="aMinus" aria-label="Rimpicciolisci il testo">A−</button><button id="aPlus" aria-label="Ingrandisci il testo">A+</button></div></header>
+<main id="app"></main>
+<script>
+const STORIES = {
+  1: {
+    t: "Storia 1 · Una giornata tra scuola, sport e famiglia",
+    d: "Dalla sveglia del mattino fino alla buonanotte: 10 incarichi tra mamma, papà, insegnanti e allenatore.",
+    steps: [
+      {
+        fase: "mattina", av: "👩", chi: "Mamma", tipo: "Durata relativa (+ minuti)",
+        ref: 435, // 07:15
+        say: "Buongiorno {NOME}! Sono le 7.15. Hai tempo per lavarti e vestirti: ci vediamo in cucina per la colazione tra 20 minuti!",
+        ask: "A che ora devi essere in cucina per la colazione?",
+        mode: "clock24", t: 455,
+        expl: "07:15 + 20 minuti = ore 07:35 (le sette e trentacinque della mattina)."
+      },
+      {
+        fase: "mattina", av: "👨", chi: "Papà", tipo: "Ora espressa a parole",
+        ref: null,
+        say: "Finita la colazione, prepara lo zaino! L'autobus per la scuola passa alle otto e dieci della mattina.",
+        ask: "Imposta l'orario in cui passa l'autobus:",
+        mode: "clock24", t: 490,
+        expl: "Le otto e dieci della mattina corrispondono alle ore 08:10."
+      },
+      {
+        fase: "mattina", av: "👩‍🏫", chi: "Maestra Giulia", tipo: "Anticipo rispetto a un orario (- minuti)",
+        ref: 630, // 10:30
+        say: "Ragazzi, l'intervallo finisce alle 10.30, ma cinque minuti prima dovete già essere rientrati in classe.",
+        ask: "A che ora devi rientrare in classe?",
+        mode: "clock24", t: 625,
+        expl: "10:30 − 5 minuti = ore 10:25 (dieci e venticinque)."
+      },
+      {
+        fase: "mattina", av: "👨‍🏫", chi: "Maestro Marco", tipo: "Durata relativa (+ ora e minuti)",
+        ref: 675, // 11:15
+        say: "Adesso sono le 11.15 e iniziamo il laboratorio di scienze. Durata: un'ora e un quarto, poi suona la campanella per il pranzo!",
+        ask: "A che ora finisce il laboratorio di scienze?",
+        mode: "clock24", t: 750,
+        expl: "11:15 + 1 ora e 15 minuti = ore 12:30 (mezzogiorno e mezza)."
+      },
+      {
+        fase: "pomeriggio", av: "👵", chi: "Nonna Teresa", tipo: "Momento sociale della giornata",
+        ref: null,
+        say: "{NOME}, quando esci da scuola ci troviamo a tavola per mangiare insieme a ora di pranzo!",
+        ask: "Qual è la fascia oraria giusta per il pranzo?",
+        mode: "opts",
+        opts: ["dalle 12.30 alle 14.00", "dalle 07.30 alle 09.00", "dalle 16.30 alle 18.00", "dalle 20.00 alle 21.30"],
+        right: "dalle 12.30 alle 14.00",
+        expl: "Il pranzo si fa nella fascia centrale della giornata, dalle 12.30 alle 14.00."
+      },
+      {
+        fase: "pomeriggio", av: "👩", chi: "Mamma", tipo: "Durata relativa (+ minuti)",
+        ref: 910, // 15:10
+        say: "Sono le 15.10: comincia pure i compiti di matematica. Ti porto la merenda tra 45 minuti!",
+        ask: "A che ora arriverà la merenda?",
+        mode: "clock24", t: 955,
+        expl: "15:10 + 45 minuti = ore 15:55 (quattro meno cinque del pomeriggio)."
+      },
+      {
+        fase: "pomeriggio", av: "🏃‍♂️", chi: "Allenatore Luca", tipo: "Ora espressa a parole (pomeriggio)",
+        ref: null,
+        say: "Ciao {NOME}! Ti aspetto al campo sportivo alle cinque meno un quarto del pomeriggio per l'allenamento.",
+        ask: "Imposta l'orario di inizio dell'allenamento (formato 24 ore):",
+        mode: "clock24", t: 1005,
+        expl: "Le cinque meno un quarto del pomeriggio sono le 16:45 (17:00 − 15 minuti)."
+      },
+      {
+        fase: "sera", av: "👨", chi: "Papà", tipo: "Durata relativa (+ ora e minuti)",
+        ref: 1095, // 18:15
+        say: "Finito l'allenamento! Adesso sono le 18.15: torniamo a casa, fai la doccia e tra un'ora e venti minuti ci mettiamo a tavola.",
+        ask: "A che ora vi mettete a tavola?",
+        mode: "clock24", t: 1175,
+        expl: "18:15 + 1 ora e 20 minuti = ore 19:35 (sette e trentacinque di sera)."
+      },
+      {
+        fase: "sera", av: "👵", chi: "Nonna Teresa", tipo: "Momento sociale della giornata",
+        ref: null,
+        say: "Mi raccomando, non dimenticare di chiamarmi al telefono stasera a ora di cena per raccontarmi com'è andato l'allenamento!",
+        ask: "In quale fascia oraria chiami la nonna a ora di cena?",
+        mode: "opts",
+        opts: ["dalle 19.30 alle 21.00", "dalle 12.00 alle 13.30", "dalle 15.30 alle 17.00", "dalle 23.00 alle 24.00"],
+        right: "dalle 19.30 alle 21.00",
+        expl: "La cena si svolge la sera, nella fascia oraria dalle 19.30 alle 21.00."
+      },
+      {
+        fase: "sera", av: "👩", chi: "Mamma", tipo: "Anticipo rispetto a un orario (- minuti)",
+        ref: 1320, // 22:00
+        say: "Alle 22.00 si spegne la luce per dormire, ma 15 minuti prima devi aver già lavato i denti e messo il pigiama.",
+        ask: "A che ora devi aver già lavato i denti e messo il pigiama?",
+        mode: "clock24", t: 1305,
+        expl: "22:00 − 15 minuti = ore 21:45 (le dieci meno un quarto della sera)."
+      }
+    ]
+  },
+  2: {
+    t: "Storia 2 · Sabato di preparativi per la festa di compleanno",
+    d: "Aiuti mamma e papà a preparare torta, spesa, addobbi e giochi prima che arrivino gli amici: 10 tappe scandite dall'orologio.",
+    steps: [
+      {
+        fase: "mattina", av: "👨", chi: "Papà", tipo: "Ora espressa a parole",
+        ref: null,
+        say: "Oggi è sabato e prepariamo la festa! Il supermercato apre alle otto e mezza della mattina: dobbiamo essere lì puntuali.",
+        ask: "Imposta l'ora di apertura del supermercato:",
+        mode: "clock24", t: 510,
+        expl: "Le otto e mezza della mattina corrispondono alle ore 08:30."
+      },
+      {
+        fase: "mattina", av: "👩", chi: "Mamma", tipo: "Durata relativa (+ minuti)",
+        ref: 550, // 09:10
+        say: "Abbiamo finito la spesa! Sono le 9.10: tra 35 minuti dobbiamo passare in pasticceria a ritirare i pasticcini.",
+        ask: "A che ora dovete essere in pasticceria?",
+        mode: "clock24", t: 585,
+        expl: "09:10 + 35 minuti = ore 09:45 (le dieci meno un quarto)."
+      },
+      {
+        fase: "mattina", av: "👩‍🍳", chi: "Pasticcera Sara", tipo: "Durata relativa (+ minuti)",
+        ref: 590, // 09:50
+        say: "Ciao {NOME}! Sono le 9.50 e sto decorando i vostri pasticcini. Saranno pronti nella scatola tra 25 minuti!",
+        ask: "A che ora puoi ritirare i pasticcini?",
+        mode: "clock24", t: 615,
+        expl: "09:50 + 25 minuti = ore 10:15 (le dieci e un quarto)."
+      },
+      {
+        fase: "mattina", av: "👩", chi: "Mamma", tipo: "Durata relativa (+ minuti)",
+        ref: 650, // 10:50
+        say: "Tornati a casa! Sono le 10.50 e metto in forno la torta al cioccolato: deve cuocere 40 minuti esatti.",
+        ask: "A che ora bisogna togliere la torta dal forno?",
+        mode: "clock24", t: 690,
+        expl: "10:50 + 40 minuti = ore 11:30 (le undici e mezza)."
+      },
+      {
+        fase: "pomeriggio", av: "👨", chi: "Papà", tipo: "Momento sociale della giornata",
+        ref: null,
+        say: "La torta si raffredda! Prima di iniziare a gonfiare i palloncini ci fermiamo tutti insieme a ora di pranzo.",
+        ask: "Scegli la fascia oraria del pranzo:",
+        mode: "opts",
+        opts: ["dalle 12.30 alle 14.00", "dalle 08.00 alle 09.30", "dalle 17.00 alle 18.30", "dalle 20.30 alle 22.00"],
+        right: "dalle 12.30 alle 14.00",
+        expl: "Si pranza tra le 12.30 e le 14.00, prima delle attività del pomeriggio."
+      },
+      {
+        fase: "pomeriggio", av: "🧑", chi: "Cugino Matteo", tipo: "Durata relativa (+ ora e minuti)",
+        ref: 855, // 14:15
+        say: "Ciao {NOME}! Sono le 14.15: sto partendo da casa mia e arrivo ad aiutarti con gli addobbi tra un'ora e dieci minuti.",
+        ask: "A che ora arriverà tuo cugino Matteo?",
+        mode: "clock24", t: 925,
+        expl: "14:15 + 1 ora e 10 minuti = ore 15:25 (tre e venticinque del pomeriggio)."
+      },
+      {
+        fase: "pomeriggio", av: "👩", chi: "Mamma", tipo: "Anticipo rispetto a un orario (- minuti)",
+        ref: 1020, // 17:00
+        say: "Gli invitati arriveranno alle 17.00, ma 20 minuti prima dobbiamo aver già sistemato bibite e bicchieri sul tavolo.",
+        ask: "A che ora deve essere pronto il tavolo?",
+        mode: "clock24", t: 1000,
+        expl: "17:00 − 20 minuti = ore 16:40 (le cinque meno venti del pomeriggio)."
+      },
+      {
+        fase: "pomeriggio", av: "🎈", chi: "Amica Sofia", tipo: "Ora espressa a parole (pomeriggio)",
+        ref: null,
+        say: "Suona il campanello! Guarda l'orologio: sono le cinque e cinque del pomeriggio, la festa sta per cominciare!",
+        ask: "Imposta le cinque e cinque del pomeriggio (formato 24 ore):",
+        mode: "clock24", t: 1025,
+        expl: "Le cinque e cinque del pomeriggio corrispondono alle ore 17:05."
+      },
+      {
+        fase: "sera", av: "👨", chi: "Papà", tipo: "Durata relativa (+ ora e minuti)",
+        ref: 1040, // 17:20
+        say: "Sono le 17.20 e state giocando alla caccia al tesoro. Accendiamo le candeline sulla torta tra un'ora e mezza!",
+        ask: "A che ora accenderete le candeline?",
+        mode: "clock24", t: 1130,
+        expl: "17:20 + 1 ora e 30 minuti = ore 18:50 (sette meno dieci di sera)."
+      },
+      {
+        fase: "sera", av: "👩", chi: "Mamma", tipo: "Momento sociale della giornata",
+        ref: null,
+        say: "Gli amici sono tornati a casa contenti! Ora sistemiamo insieme i regali e poi ci rilassiamo stasera a ora di cena.",
+        ask: "In quale fascia oraria si cena la sera?",
+        mode: "opts",
+        opts: ["dalle 19.30 alle 21.00", "dalle 11.30 alle 13.00", "dalle 15.00 alle 16.30", "dalle 07.00 alle 08.30"],
+        right: "dalle 19.30 alle 21.00",
+        expl: "La cena si fa la sera, nella fascia oraria dalle 19.30 alle 21.00."
+      }
+    ]
+  },
+  3: {
+    t: "Storia 3 · Un giorno da aiutante nella biblioteca del quartiere",
+    d: "Affianchi la bibliotecaria Clara dall'apertura al mattino fino alla chiusura serale: 10 missioni tra prestiti, letture e orari al pubblico.",
+    steps: [
+      {
+        fase: "mattina", av: "👩‍💼", chi: "Bibliotecaria Clara", tipo: "Ora espressa a parole",
+        ref: null,
+        say: "Benvenuto {NOME}! La biblioteca apre al pubblico alle nove meno un quarto della mattina. Apriamo subito la porta!",
+        ask: "Imposta l'orario di apertura della biblioteca:",
+        mode: "clock24", t: 525,
+        expl: "Le nove meno un quarto della mattina sono le ore 08:45."
+      },
+      {
+        fase: "mattina", av: "👩‍💼", chi: "Bibliotecaria Clara", tipo: "Durata relativa (+ minuti)",
+        ref: 545, // 09:05
+        say: "Sono le 9.05. Dobbiamo rimettere a posto i libri restituiti ieri: la prima classe elementare arriverà tra 50 minuti!",
+        ask: "A che ora arriverà la classe elementare?",
+        mode: "clock24", t: 595,
+        expl: "09:05 + 50 minuti = ore 09:55 (dieci meno cinque della mattina)."
+      },
+      {
+        fase: "mattina", av: "👩‍🏫", chi: "Maestra Elena", tipo: "Durata relativa (+ ora e minuti)",
+        ref: 600, // 10:00
+        say: "Buongiorno {NOME}! Sono le 10.00 in punto. La nostra visita guidata tra gli scaffali durerà un'ora e venti minuti.",
+        ask: "A che ora finirà la visita della classe?",
+        mode: "clock24", t: 680,
+        expl: "10:00 + 1 ora e 20 minuti = ore 11:20 (undici e venti)."
+      },
+      {
+        fase: "mattina", av: "👩‍💼", chi: "Bibliotecaria Clara", tipo: "Anticipo rispetto a un orario (- minuti)",
+        ref: 780, // 13:00
+        say: "La biblioteca chiude per la pausa alle 13.00, ma 10 minuti prima dobbiamo avvisare i lettori di passare al banco prestiti.",
+        ask: "A che ora devi avvisare i lettori?",
+        mode: "clock24", t: 770,
+        expl: "13:00 − 10 minuti = ore 12:50 (l'una meno dieci)."
+      },
+      {
+        fase: "pomeriggio", av: "👩‍💼", chi: "Bibliotecaria Clara", tipo: "Momento sociale della giornata",
+        ref: null,
+        say: "Ottimo lavoro stamattina, {NOME}! Adesso chiudiamo la porta per la pausa pranzo e ci riposiamo un po'.",
+        ask: "Qual è la fascia oraria di chiusura per la pausa pranzo?",
+        mode: "opts",
+        opts: ["dalle 13.00 alle 15.00", "dalle 09.00 alle 11.00", "dalle 17.00 alle 19.00", "dalle 20.00 alle 22.00"],
+        right: "dalle 13.00 alle 15.00",
+        expl: "La pausa pranzo dei negozi e degli uffici è normalmente dalle 13.00 alle 15.00."
+      },
+      {
+        fase: "pomeriggio", av: "👴", chi: "Signor Antonio", tipo: "Ora espressa a parole (pomeriggio)",
+        ref: null,
+        say: "Buon pomeriggio! Sono venuto a restituire questo romanzo: sono già le tre e venti del pomeriggio!",
+        ask: "Imposta le tre e venti del pomeriggio (formato 24 ore):",
+        mode: "clock24", t: 920,
+        expl: "Le tre e venti del pomeriggio corrispondono alle ore 15:20."
+      },
+      {
+        fase: "pomeriggio", av: "👩‍💼", chi: "Bibliotecaria Clara", tipo: "Durata relativa (+ minuti)",
+        ref: 965, // 16:05
+        say: "Sono le 16.05. Prepara i cuscini nella sala ragazzi: la lettura animata delle fiabe comincia tra 40 minuti!",
+        ask: "A che ora comincia la lettura animata?",
+        mode: "clock24", t: 1005,
+        expl: "16:05 + 40 minuti = ore 16:45 (le cinque meno un quarto del pomeriggio)."
+      },
+      {
+        fase: "pomeriggio", av: "👧", chi: "Bambina Sara", tipo: "Durata relativa (+ minuti)",
+        ref: 1010, // 16:50
+        say: "Che bella storia! Adesso sono le 16.50 e la mamma mi ha detto che verrà a prendermi qui tra 35 minuti.",
+        ask: "A che ora arriverà la mamma di Sara?",
+        mode: "clock24", t: 1045,
+        expl: "16:50 + 35 minuti = ore 17:25 (cinque e venticinque del pomeriggio)."
+      },
+      {
+        fase: "sera", av: "👩‍💼", chi: "Bibliotecaria Clara", tipo: "Anticipo rispetto a un orario (- minuti)",
+        ref: 1140, // 19:00
+        say: "La biblioteca chiude alle 19.00. Quindici minuti prima dobbiamo spegnere i computer della sala studio.",
+        ask: "A che ora devi spegnere i computer?",
+        mode: "clock24", t: 1125,
+        expl: "19:00 − 15 minuti = ore 18:45 (le sette meno un quarto di sera)."
+      },
+      {
+        fase: "sera", av: "👩", chi: "Mamma", tipo: "Momento sociale della giornata",
+        ref: null,
+        say: "Eccomi fuori dalla biblioteca! Hai fatto un lavoro fantastico oggi, {NOME}. Torniamo a casa perché è quasi ora di cena!",
+        ask: "In quale fascia oraria tornate a casa per cenare?",
+        mode: "opts",
+        opts: ["dalle 19.30 alle 21.00", "dalle 12.30 alle 14.00", "dalle 15.30 alle 17.00", "dalle 07.30 alle 09.00"],
+        right: "dalle 19.30 alle 21.00",
+        expl: "La cena si svolge nella fascia serale dalle 19.30 alle 21.00."
+      }
+    ]
+  }
+};
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const p2 = n => String(n).padStart(2,"0");
+const STORIES_BASE = {"1":{"t":"Storia 1 · Una giornata tra scuola, sport e famiglia","d":"Dalla sveglia del mattino fino alla buonanotte: 10 incarichi tra mamma, papà, insegnanti e allenatore.","steps":[{"fase":"mattina","av":"👩","chi":"Mamma","tipo":"Durata relativa (+ minuti)","ref":420,"say":"Buongiorno {NOME}! Sono le 7.00. Hai tempo per lavarti e vestirti: ci vediamo in cucina per la colazione tra 30 minuti!","ask":"A che ora devi essere in cucina per la colazione?","mode":"clock24","t":450,"expl":"07:00 + 30 minuti = ore 07:30 (le sette e mezza della mattina)."},{"fase":"mattina","av":"👨","chi":"Papà","tipo":"Ora espressa a parole","ref":null,"say":"Finita la colazione, prepara lo zaino! L'autobus per la scuola passa alle otto e mezza della mattina.","ask":"Imposta l'orario in cui passa l'autobus:","mode":"clock24","t":510,"expl":"Le otto e mezza della mattina corrispondono alle ore 08:30."},{"fase":"mattina","av":"👩‍🏫","chi":"Maestra Giulia","tipo":"Anticipo rispetto a un orario (- minuti)","ref":630,"say":"Ragazzi, l'intervallo finisce alle 10.30, ma quindici minuti prima dovete già essere rientrati in classe.","ask":"A che ora devi rientrare in classe?","mode":"clock24","t":615,"expl":"10:30 − 15 minuti = ore 10:15 (le dieci e un quarto della mattina)."},{"fase":"mattina","av":"👨‍🏫","chi":"Maestro Marco","tipo":"Durata relativa (+ ora e minuti)","ref":660,"say":"Adesso sono le 11.00 e iniziamo il laboratorio di scienze. Durata: un'ora e mezza, poi suona la campanella per il pranzo!","ask":"A che ora finisce il laboratorio di scienze?","mode":"clock24","t":750,"expl":"11:00 + 1 ora e 30 minuti = ore 12:30 (mezzogiorno e mezza)."},{"fase":"pomeriggio","av":"👵","chi":"Nonna Teresa","tipo":"Momento sociale della giornata","ref":null,"say":"{NOME}, quando esci da scuola ci troviamo a tavola per mangiare insieme a ora di pranzo!","ask":"Qual è la fascia oraria giusta per il pranzo?","mode":"opts","opts":["dalle 12.30 alle 14.00","dalle 07.30 alle 09.00","dalle 16.30 alle 18.00","dalle 20.00 alle 21.30"],"right":"dalle 12.30 alle 14.00","expl":"Il pranzo si fa nella fascia centrale della giornata, dalle 12.30 alle 14.00."},{"fase":"pomeriggio","av":"👩","chi":"Mamma","tipo":"Durata relativa (+ minuti)","ref":900,"say":"Sono le 15.00: comincia pure i compiti di matematica. Ti porto la merenda tra 30 minuti!","ask":"A che ora arriverà la merenda?","mode":"clock24","t":930,"expl":"15:00 + 30 minuti = ore 15:30 (le tre e mezza del pomeriggio)."},{"fase":"pomeriggio","av":"🏃‍♂️","chi":"Allenatore Luca","tipo":"Ora espressa a parole (pomeriggio)","ref":null,"say":"Ciao {NOME}! Ti aspetto al campo sportivo alle quattro e mezza del pomeriggio per l'allenamento.","ask":"Imposta l'orario di inizio dell'allenamento (formato 24 ore):","mode":"clock24","t":990,"expl":"Le quattro e mezza del pomeriggio corrispondono alle ore 16:30."},{"fase":"sera","av":"👨","chi":"Papà","tipo":"Durata relativa (+ ora e minuti)","ref":1080,"say":"Finito l'allenamento! Adesso sono le 18.00: torniamo a casa, fai la doccia e tra un'ora e mezza ci mettiamo a tavola.","ask":"A che ora vi mettete a tavola?","mode":"clock24","t":1170,"expl":"18:00 + 1 ora e 30 minuti = ore 19:30 (le sette e mezza della sera)."},{"fase":"sera","av":"👵","chi":"Nonna Teresa","tipo":"Momento sociale della giornata","ref":null,"say":"Mi raccomando, non dimenticare di chiamarmi al telefono stasera a ora di cena per raccontarmi com'è andato l'allenamento!","ask":"In quale fascia oraria chiami la nonna a ora di cena?","mode":"opts","opts":["dalle 19.30 alle 21.00","dalle 12.00 alle 13.30","dalle 15.30 alle 17.00","dalle 23.00 alle 24.00"],"right":"dalle 19.30 alle 21.00","expl":"La cena si svolge la sera, nella fascia oraria dalle 19.30 alle 21.00."},{"fase":"sera","av":"👩","chi":"Mamma","tipo":"Anticipo rispetto a un orario (- minuti)","ref":1320,"say":"Alle 22.00 si spegne la luce per dormire, ma 15 minuti prima devi aver già lavato i denti e messo il pigiama.","ask":"A che ora devi aver già lavato i denti e messo il pigiama?","mode":"clock24","t":1305,"expl":"22:00 − 15 minuti = ore 21:45 (le dieci meno un quarto della sera)."}]},"2":{"t":"Storia 2 · Sabato di preparativi per la festa di compleanno","d":"Aiuti mamma e papà a preparare torta, spesa, addobbi e giochi prima che arrivino gli amici: 10 tappe scandite dall'orologio.","steps":[{"fase":"mattina","av":"👨","chi":"Papà","tipo":"Ora espressa a parole","ref":null,"say":"Oggi è sabato e prepariamo la festa! Il supermercato apre alle otto e mezza della mattina: dobbiamo essere lì puntuali.","ask":"Imposta l'ora di apertura del supermercato:","mode":"clock24","t":510,"expl":"Le otto e mezza della mattina corrispondono alle ore 08:30."},{"fase":"mattina","av":"👩","chi":"Mamma","tipo":"Durata relativa (+ minuti)","ref":540,"say":"Abbiamo finito la spesa! Sono le 9.00: tra 30 minuti dobbiamo passare in pasticceria a ritirare i pasticcini.","ask":"A che ora dovete essere in pasticceria?","mode":"clock24","t":570,"expl":"09:00 + 30 minuti = ore 09:30 (le nove e mezza della mattina)."},{"fase":"mattina","av":"👩‍🍳","chi":"Pasticcera Sara","tipo":"Durata relativa (+ minuti)","ref":570,"say":"Ciao {NOME}! Sono le 9.30 e sto decorando i vostri pasticcini. Saranno pronti nella scatola tra 15 minuti!","ask":"A che ora puoi ritirare i pasticcini?","mode":"clock24","t":585,"expl":"09:30 + 15 minuti = ore 09:45 (le dieci meno un quarto della mattina)."},{"fase":"mattina","av":"👩","chi":"Mamma","tipo":"Durata relativa (+ minuti)","ref":660,"say":"Tornati a casa! Sono le 11.00 e metto in forno la torta al cioccolato: deve cuocere 30 minuti esatti.","ask":"A che ora bisogna togliere la torta dal forno?","mode":"clock24","t":690,"expl":"11:00 + 30 minuti = ore 11:30 (le undici e mezza della mattina)."},{"fase":"pomeriggio","av":"👨","chi":"Papà","tipo":"Momento sociale della giornata","ref":null,"say":"La torta si raffredda! Prima di iniziare a gonfiare i palloncini ci fermiamo tutti insieme a ora di pranzo.","ask":"Scegli la fascia oraria del pranzo:","mode":"opts","opts":["dalle 12.30 alle 14.00","dalle 08.00 alle 09.30","dalle 17.00 alle 18.30","dalle 20.30 alle 22.00"],"right":"dalle 12.30 alle 14.00","expl":"Si pranza tra le 12.30 e le 14.00, prima delle attività del pomeriggio."},{"fase":"pomeriggio","av":"🧑","chi":"Cugino Matteo","tipo":"Durata relativa (+ ora e minuti)","ref":840,"say":"Ciao {NOME}! Sono le 14.00: sto partendo da casa mia e arrivo ad aiutarti con gli addobbi tra un'ora e mezza.","ask":"A che ora arriverà tuo cugino Matteo?","mode":"clock24","t":930,"expl":"14:00 + 1 ora e 30 minuti = ore 15:30 (le tre e mezza del pomeriggio)."},{"fase":"pomeriggio","av":"👩","chi":"Mamma","tipo":"Anticipo rispetto a un orario (- minuti)","ref":1020,"say":"Gli invitati arriveranno alle 17.00, ma mezz'ora prima dobbiamo aver già sistemato bibite e bicchieri sul tavolo.","ask":"A che ora deve essere pronto il tavolo?","mode":"clock24","t":990,"expl":"17:00 − 30 minuti = ore 16:30 (le quattro e mezza del pomeriggio)."},{"fase":"pomeriggio","av":"🎈","chi":"Amica Sofia","tipo":"Ora espressa a parole (pomeriggio)","ref":null,"say":"Suona il campanello! Guarda l'orologio: sono le cinque e un quarto del pomeriggio, la festa sta per cominciare!","ask":"Imposta le cinque e un quarto del pomeriggio (formato 24 ore):","mode":"clock24","t":1035,"expl":"Le cinque e un quarto del pomeriggio corrispondono alle ore 17:15."},{"fase":"sera","av":"👨","chi":"Papà","tipo":"Durata relativa (+ ora e minuti)","ref":1050,"say":"Sono le 17.30 e state giocando alla caccia al tesoro. Accendiamo le candeline sulla torta tra un'ora e mezza!","ask":"A che ora accenderete le candeline?","mode":"clock24","t":1140,"expl":"17:30 + 1 ora e 30 minuti = ore 19:00 (le sette in punto della sera)."},{"fase":"sera","av":"👩","chi":"Mamma","tipo":"Momento sociale della giornata","ref":null,"say":"Gli amici sono tornati a casa contenti! Ora sistemiamo insieme i regali e poi ci rilassiamo stasera a ora di cena.","ask":"In quale fascia oraria si cena la sera?","mode":"opts","opts":["dalle 19.30 alle 21.00","dalle 11.30 alle 13.00","dalle 15.00 alle 16.30","dalle 07.00 alle 08.30"],"right":"dalle 19.30 alle 21.00","expl":"La cena si fa la sera, nella fascia oraria dalle 19.30 alle 21.00."}]},"3":{"t":"Storia 3 · Un giorno da aiutante nella biblioteca del quartiere","d":"Affianchi la bibliotecaria Clara dall'apertura al mattino fino alla chiusura serale: 10 missioni tra prestiti, letture e orari al pubblico.","steps":[{"fase":"mattina","av":"👩‍💼","chi":"Bibliotecaria Clara","tipo":"Ora espressa a parole","ref":null,"say":"Benvenuto {NOME}! La biblioteca apre al pubblico alle nove e un quarto della mattina. Apriamo subito la porta!","ask":"Imposta l'orario di apertura della biblioteca:","mode":"clock24","t":555,"expl":"Le nove e un quarto della mattina corrispondono alle ore 09:15."},{"fase":"mattina","av":"👩‍💼","chi":"Bibliotecaria Clara","tipo":"Durata relativa (+ minuti)","ref":570,"say":"Sono le 9.30. Dobbiamo rimettere a posto i libri restituiti ieri: la prima classe elementare arriverà tra 30 minuti!","ask":"A che ora arriverà la classe elementare?","mode":"clock24","t":600,"expl":"09:30 + 30 minuti = ore 10:00 (le dieci in punto della mattina)."},{"fase":"mattina","av":"👩‍🏫","chi":"Maestra Elena","tipo":"Durata relativa (+ ora e minuti)","ref":600,"say":"Buongiorno {NOME}! Sono le 10.00 in punto. La nostra visita guidata tra gli scaffali durerà un'ora e mezza.","ask":"A che ora finirà la visita della classe?","mode":"clock24","t":690,"expl":"10:00 + 1 ora e 30 minuti = ore 11:30 (le undici e mezza della mattina)."},{"fase":"mattina","av":"👩‍💼","chi":"Bibliotecaria Clara","tipo":"Anticipo rispetto a un orario (- minuti)","ref":780,"say":"La biblioteca chiude per la pausa alle 13.00, ma 15 minuti prima dobbiamo avvisare i lettori di passare al banco prestiti.","ask":"A che ora devi avvisare i lettori?","mode":"clock24","t":765,"expl":"13:00 − 15 minuti = ore 12:45 (l'una meno un quarto)."},{"fase":"pomeriggio","av":"👩‍💼","chi":"Bibliotecaria Clara","tipo":"Momento sociale della giornata","ref":null,"say":"Ottimo lavoro stamattina, {NOME}! Adesso chiudiamo la porta per la pausa pranzo e ci riposiamo un po'.","ask":"Qual è la fascia oraria di chiusura per la pausa pranzo?","mode":"opts","opts":["dalle 13.00 alle 15.00","dalle 09.00 alle 11.00","dalle 17.00 alle 19.00","dalle 20.00 alle 22.00"],"right":"dalle 13.00 alle 15.00","expl":"La pausa pranzo dei negozi e degli uffici è normalmente dalle 13.00 alle 15.00."},{"fase":"pomeriggio","av":"👴","chi":"Signor Antonio","tipo":"Ora espressa a parole (pomeriggio)","ref":null,"say":"Buon pomeriggio! Sono venuto a restituire questo romanzo: sono già le tre e mezza del pomeriggio!","ask":"Imposta le tre e mezza del pomeriggio (formato 24 ore):","mode":"clock24","t":930,"expl":"Le tre e mezza del pomeriggio corrispondono alle ore 15:30."},{"fase":"pomeriggio","av":"👩‍💼","chi":"Bibliotecaria Clara","tipo":"Durata relativa (+ minuti)","ref":960,"say":"Sono le 16.00. Prepara i cuscini nella sala ragazzi: la lettura animata delle fiabe comincia tra 15 minuti!","ask":"A che ora comincia la lettura animata?","mode":"clock24","t":975,"expl":"16:00 + 15 minuti = ore 16:15 (le quattro e un quarto del pomeriggio)."},{"fase":"pomeriggio","av":"👧","chi":"Bambina Sara","tipo":"Durata relativa (+ minuti)","ref":990,"say":"Che bella storia! Adesso sono le 16.30 e la mamma mi ha detto che verrà a prendermi qui tra un'ora.","ask":"A che ora arriverà la mamma di Sara?","mode":"clock24","t":1050,"expl":"16:30 + 1 ora = ore 17:30 (le cinque e mezza del pomeriggio)."},{"fase":"sera","av":"👩‍💼","chi":"Bibliotecaria Clara","tipo":"Anticipo rispetto a un orario (- minuti)","ref":1140,"say":"La biblioteca chiude alle 19.00. Quindici minuti prima dobbiamo spegnere i computer della sala studio.","ask":"A che ora devi spegnere i computer?","mode":"clock24","t":1125,"expl":"19:00 − 15 minuti = ore 18:45 (le sette meno un quarto di sera)."},{"fase":"sera","av":"👩","chi":"Mamma","tipo":"Momento sociale della giornata","ref":null,"say":"Eccomi fuori dalla biblioteca! Hai fatto un lavoro fantastico oggi, {NOME}. Torniamo a casa perché è quasi ora di cena!","ask":"In quale fascia oraria tornate a casa per cenare?","mode":"opts","opts":["dalle 19.30 alle 21.00","dalle 12.30 alle 14.00","dalle 15.30 alle 17.00","dalle 07.30 alle 09.00"],"right":"dalle 19.30 alle 21.00","expl":"La cena si svolge nella fascia serale dalle 19.30 alle 21.00."}]}};
+const SET = {base:STORIES_BASE, avanzato:STORIES};
+const pathName = p => p==="base" ? "base (ore intere, mezze ore e quarti d'ora)" : "avanzato (tutti i minuti, calcoli più difficili)";
+const H = t => Math.floor(t/60), M = t => t%60;
+const hm = t => `${p2(H(t))}:${p2(M(t))}`;
+const dot = t => `${H(t)}.${p2(M(t))}`;
+const rnd = n => Math.floor(Math.random()*n);
+const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
+const speak = txt => { try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(txt); u.lang="it-IT"; u.rate=.92; speechSynthesis.speak(u);}catch(e){} };
+const slug = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+
+let U = {cognome:"", nome:"", classe:"", log:[], dirty:false, path:null};
+let X = null, screen = "data", err = "";
+
+function hand(a,len,w,c){ const r=a*Math.PI/180; return `<line x1="110" y1="110" x2="${(110+Math.sin(r)*len).toFixed(1)}" y2="${(110-Math.cos(r)*len).toFixed(1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`; }
+function clock(t,sz){ const h=H(t), m=M(t);
+  let s=`<svg viewBox="0 0 220 220" width="${sz}" height="${sz}" role="img" aria-label="Orologio che segna le ${hm(t)}"><circle cx="110" cy="110" r="104" fill="#fffdf7" stroke="#17324d" stroke-width="6"/>`;
+  for(let i=0;i<60;i++){ const a=i*6*Math.PI/180,big=i%5===0,r1=big?88:94; s+=`<line x1="${(110+Math.sin(a)*r1).toFixed(1)}" y1="${(110-Math.cos(a)*r1).toFixed(1)}" x2="${(110+Math.sin(a)*100).toFixed(1)}" y2="${(110-Math.cos(a)*100).toFixed(1)}" stroke="#17324d" stroke-width="${big?3:1}"/>`; }
+  for(let n=1;n<=12;n++){ const a=n*30*Math.PI/180; s+=`<text x="${(110+Math.sin(a)*72).toFixed(1)}" y="${(110-Math.cos(a)*72+7).toFixed(1)}" text-anchor="middle" font-size="22" font-weight="700" fill="#16202b">${n}</text>`; }
+  return s+hand(((h%12)+m/60)*30,50,9,"#17324d")+hand(m*6,80,5,"#d9480f")+`<circle cx="110" cy="110" r="7" fill="#16202b"/></svg>`; }
+
+function pers(txt){ return txt.replace(/\{NOME\}/g, U.nome); }
+
+function render(){
+  const app=$("#app");
+  if (screen==="data"){
+    app.innerHTML=`<h2>I tuoi dati</h2>
+      <p>Scrivi il tuo nome per entrare nelle storie e ricevere gli incarichi della giornata.</p>
+      <label class="f" for="cg">Cognome</label><input type="text" id="cg" value="${esc(U.cognome)}" autocomplete="off">
+      <label class="f" for="nm">Nome</label><input type="text" id="nm" value="${esc(U.nome)}" autocomplete="off">
+      <label class="f" for="cl">Classe</label><input type="text" id="cl" value="${esc(U.classe)}" autocomplete="off" placeholder="es. 2A">
+      ${err?`<div class="err" role="alert">${err}</div>`:""}<button class="go" id="goMenu">Continua</button>`;
+  } else if (screen==="path"){
+    app.innerHTML=`<h2>Ciao ${esc(U.nome)}! Quale percorso scegli?</h2>
+      <button class="menu" data-path="base"><b>🟢 Percorso base</b><small>Ore intere, mezze ore e quarti d'ora: calcoli più facili.</small></button>
+      <button class="menu" data-path="avanzato"><b>🔵 Percorso avanzato</b><small>Tutti i minuti (5, 10, 20, 25, 35, 40…): calcoli più difficili.</small></button>
+      ${U.dirty&&U.log.length?`<div class="warn">⚠ Hai risultati non ancora stampati. Prima di chiudere l'app apri il report e stampalo.</div>`:""}
+      ${U.log.length?`<button class="go" id="rep">📄 Report e stampa</button>`:""}`;
+  } else if (screen==="menu"){
+    app.innerHTML=`<h2>Ciao ${esc(U.nome)}! Scegli la storia da vivere</h2>
+      <div class="pathbar">Percorso: <b>${pathName(U.path)}</b> <button class="go ghost sm" id="chgPath">Cambia percorso</button></div>
+      ${U.dirty&&U.log.length?`<div class="warn">⚠ Hai risultati non ancora stampati. Prima di chiudere l'app apri il report e stampalo.</div>`:""}
+      ${[1,2,3].map(k=>{
+        const cnt=U.log.filter(r=>r.st===k&&r.path===U.path).length;
+        return `<button class="menu" data-st="${k}">${cnt?`<span class="done">completata ${cnt} ${cnt===1?"volta":"volte"}</span>`:""}<b>${SET[U.path][k].t}</b><small>${SET[U.path][k].d}</small></button>`;
+      }).join("")}
+      ${U.log.length?`<button class="go" id="rep">📄 Report e stampa (${U.log.length} ${U.log.length===1?"storia svolta":"storie svolte"})</button>`:""}
+      <button class="go ghost" id="chg">Cambia alunno</button>`;
+  } else if (screen==="setup"){
+    const st=SET[X.path][X.st];
+    app.innerHTML=`<h2>${st.t}</h2><div class="pathbar">Percorso: <b>${pathName(X.path)}</b></div><p>${st.d}</p>
+      <p class="hint">Leggi o ascolta cosa ti chiedono gli adulti durante la giornata. Quando imposti ore e minuti (o tocchi la fascia oraria), l'app controlla subito: se sbagli diventa rosso e puoi riprovare!</p>
+      <label class="f" for="nq">Quante tappe della storia vuoi affrontare?</label>
+      <select id="nq">
+        <option value="10" selected>Tutte e 10 le tappe (dalla mattina alla sera)</option>
+        <option value="7">Prime 7 tappe (mattina e pomeriggio)</option>
+        <option value="5">Prime 5 tappe (mattina e pranzo)</option>
+      </select>
+      <button class="go" id="start">Inizia la storia</button><button class="go ghost" id="back">Torna al menu</button>`;
+  } else if (screen==="qa") renderQ();
+  else if (screen==="end") renderEnd();
+  else renderReport();
+}
+
+function sel(id,lab,opts){ return `<label>${lab}<select id="${id}"><option value="">—</option>${opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select></label>`; }
+
+function renderQ(){
+  const s=X.steps[X.i], n=X.steps.length;
+  const msg=pers(s.say), askTxt=pers(s.ask);
+  const correct = s.mode==="opts" ? s.right : `ore ${hm(s.t)}`;
+  X.cur={n:X.i+1, chi:s.chi, tipo:s.tipo, q:`${s.chi}: "${msg}" — ${askTxt}`, correct, tent:[], risolta:false, mostrata:false};
+  X.rec.items.push(X.cur);
+  X.locked=false;
+
+  const prog=`<div class="prog" aria-label="Tappa ${X.i+1} di ${n}">${X.steps.map((_,i)=>`<i class="${i<X.i?'d':i===X.i?'on':''}"></i>`).join("")}</div>`;
+  const fasi=["mattina","pomeriggio","sera"], fLab={mattina:"☀️ Mattina",pomeriggio:"🌤️ Pomeriggio",sera:"🌙 Sera"};
+  const fIdx=fasi.indexOf(s.fase);
+  const daybar=`<div class="daybar">${fasi.map((f,idx)=>`<span class="${idx<fIdx?'past':idx===fIdx?'active':''}">${fLab[f]}</span>`).join("")}</div>`;
+
+  let refHtml="";
+  if (s.ref!=null){
+    refHtml=`<div class="refbox">${clock(s.ref,130)}<div><div class="dig">🕒 Orologio adesso: ${hm(s.ref)}</div><div class="legend"><b style="background:#17324d"></b>ore &nbsp;<b style="background:#d9480f"></b>minuti</div></div></div>`;
+  }
+
+  let inputHtml="";
+  if (s.mode==="clock24"){
+    const mins=X.path==="base"?[0,15,30,45].map(v=>[v,p2(v)]):Array.from({length:12},(_,i)=>[i*5,p2(i*5)]);
+    const h24=Array.from({length:24},(_,h)=>[h,p2(h)]);
+    inputHtml=`<p style="font-weight:700;margin-bottom:4px">${esc(askTxt)} <small style="font-weight:400;color:#555">(ore da 00 a 23)</small></p>
+      <div class="sel">${sel("h","Ore",h24)}${sel("m","Minuti",mins)}</div>`;
+  } else {
+    const opts=shuffle(s.opts);
+    X.curOpts=opts;
+    inputHtml=`<p style="font-weight:700;margin-bottom:4px">${esc(askTxt)}</p>
+      <div class="opts">${opts.map((o,i)=>`<button class="opt" data-o="${i}">${esc(o)}</button>`).join("")}</div>`;
+  }
+
+  const sayFull=`${s.chi} dice: ${msg} ${askTxt}`;
+  $("#app").innerHTML=`${prog}${daybar}
+    <p class="lab">Tappa ${X.i+1} di ${n} · <span class="badge">${esc(s.tipo)}</span></p>
+    <div class="storycard">
+      <div class="speaker"><div class="avatar" aria-hidden="true">${s.av}</div><div><div class="role">${esc(s.chi)}</div><small style="color:#555">ti assegna un incarico</small></div></div>
+      <div class="bubble">«${esc(msg)}»</div>
+      ${refHtml}
+      ${inputHtml}
+    </div>
+    <div id="fb"></div>
+    <button class="go ghost" id="reveal" hidden>Non lo so: mostra la risposta</button>
+    <button class="go" id="next" hidden>${X.i===n-1?"Concludi la giornata":"Prossima tappa ➔"}</button><br>
+    <button class="go ghost" data-say="${esc(sayFull)}" style="margin-top:12px">🔊 Ascolta l'incarico</button>`;
+}
+
+function attempt(given,ok){
+  const c=X.cur, s=X.steps[X.i];
+  c.tent.push({given,ok});
+  U.dirty=true;
+  if (ok){
+    c.risolta=true; X.locked=true;
+    $("#fb").innerHTML=`<div class="fb ok">✔ Missione compiuta!</div><div class="hint">${esc(s.expl)}</div>`;
+    $("#reveal").hidden=true;
+    $("#next").hidden=false;
+    $("#next").focus();
+  } else {
+    $("#fb").innerHTML=`<div class="fb ko">✘ Non è l'orario giusto: controlla bene i minuti o l'ora e riprova.</div>`;
+    if (c.tent.filter(t=>!t.ok).length>=2) $("#reveal").hidden=false;
+  }
+}
+
+function autoCheck(){
+  if (!X||screen!=="qa"||X.locked) return;
+  const s=X.steps[X.i];
+  if (s.mode!=="clock24") return;
+  const h=$("#h").value, mi=$("#m").value;
+  if (h===""||mi==="") return;
+  const ok=(+h*60 + +mi === s.t);
+  const given=`ore ${p2(h)}:${p2(mi)}`;
+  attempt(given,ok);
+  document.querySelectorAll("#h,#m").forEach(el=>{
+    el.classList.toggle("bad",!ok);
+    el.classList.toggle("good",ok);
+    if (ok) el.disabled=true;
+  });
+}
+
+function stats(r){
+  const it=r.items;
+  return {
+    primo:it.filter(c=>c.tent[0]&&c.tent[0].ok).length,
+    tent:it.reduce((s,c)=>s+c.tent.filter(t=>!t.mostrata).length,0),
+    err:it.reduce((s,c)=>s+c.tent.filter(t=>!t.ok&&!t.mostrata).length,0),
+    mostrate:it.filter(c=>c.mostrata).length,
+    fatte:it.filter(c=>c.tent.length).length
+  };
+}
+function esito(c){ if (c.mostrata) return "✘ risposta mostrata"; if (!c.risolta) return "— non completata"; const k=c.tent.length; return k===1?"✔ al 1° tentativo":`✔ dopo ${k} tentativi`; }
+
+function reportBody(){
+  const tot=U.log.reduce((a,r)=>{const s=stats(r); a.d+=r.items.length; a.p+=s.primo; return a;},{d:0,p:0});
+  let h=`<p><b>Storie svolte: ${U.log.length}</b> · tappe totali: ${tot.d} · missioni riuscite al primo tentativo: ${tot.p}</p>`;
+  U.log.forEach((r,k)=>{ const s=stats(r);
+    h+=`<h3>${k+1}. ${esc(r.titolo)} · percorso ${r.path==="base"?"base":"avanzato"}</h3>
+    <p>Percorso: <b>${pathName(r.path)}</b> · Modalità scelta: <b>${r.n} tappe cronologiche</b> · Svolta il ${esc(r.quando)}${s.fatte<r.n?` · <b>incompleta (${s.fatte} ${s.fatte===1?"tappa":"tappe"} su ${r.n})</b>`:""}</p>
+    <p><b>Giuste al primo tentativo: ${s.primo} su ${r.n}</b> · tentativi totali: ${s.tent} · tentativi sbagliati: ${s.err}${s.mostrate?` · risposte mostrate: ${s.mostrate}`:""}</p>
+    <table><tr><th>Tappa</th><th>Incarico nella storia</th><th>Tipo di ragionamento</th><th>Tentativi</th><th>Risposta corretta</th><th>Esito</th></tr>${r.items.map(c=>`<tr><td>${c.n}</td><td>${esc(c.q)}</td><td>${esc(c.tipo)}</td><td>${c.tent.length?c.tent.map(t=>`<span class="${t.ok?"tok":"tko"}">${t.ok?"✔":"✘"} ${esc(t.given)}</span>`).join("<br>"):"—"}</td><td>${esc(c.correct)}</td><td>${esito(c)}</td></tr>`).join("")}</table>`;
+  });
+  return h;
+}
+
+function renderEnd(){
+  const r=X.rec, s=stats(r);
+  $("#app").innerHTML=`<h2>Giornata completata! 🎉</h2>
+    <p class="score">${s.primo} su ${r.n} missioni riuscite al primo tentativo</p>
+    <p>Tentativi totali: ${s.tent} · tentativi sbagliati: ${s.err}</p>
+    <div class="warn">⚠ Prima di chiudere l'app devi stampare il report.</div>
+    <button class="go" id="rep">📄 Vedi e stampa il report</button>
+    <button class="go ghost" id="back">Torna al menu per scegliere un'altra storia</button>`;
+}
+
+function renderReport(){
+  $("#app").innerHTML=`<h2>Il mio report · Missioni del Tempo</h2><p><b>${esc(U.cognome)} ${esc(U.nome)}</b> · classe ${esc(U.classe)}</p>
+    ${U.log.length?reportBody():"<p>Non hai ancora svolto nessuna storia.</p>"}
+    ${U.log.length?(U.dirty?`<div class="warn noprint">⚠ Devi stampare il report prima di chiudere l'app.</div>`:`<div class="fb ok noprint">✔ Report stampato.</div>`):""}
+    ${U.log.length?`<button class="go noprint" id="print">🖨 Stampa il report</button><button class="go ghost noprint" id="save">💾 Salva anche come file</button>`:""}
+    <button class="go ghost noprint" id="back">Torna al menu</button>`;
+}
+
+function saveReport(){
+  const page=`<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Report Missioni del Tempo</title><style>body{font-family:Verdana,sans-serif;max-width:900px;margin:20px auto;padding:0 16px}table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:14px}th,td{border:1px solid #999;padding:5px;text-align:left;vertical-align:top}th{background:#eee}.tok{color:#1d7a3e;font-weight:bold}.tko{color:#b3261e;font-weight:bold}</style></head><body><h1>Report · Missioni del Tempo</h1><p><b>Cognome:</b> ${esc(U.cognome)}<br><b>Nome:</b> ${esc(U.nome)}<br><b>Classe:</b> ${esc(U.classe)}<br><b>Data:</b> ${new Date().toLocaleString("it-IT")}</p>${reportBody()}</body></html>`;
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([page],{type:"text/html"}));
+  a.download=`report_storie_${slug(U.cognome)}_${slug(U.nome)}.html`; document.body.appendChild(a); a.click(); a.remove();
+}
+
+document.addEventListener("click",e=>{
+  const sy=e.target.closest("[data-say]"); if (sy){ speak(sy.dataset.say); return; }
+  const id=e.target.id;
+  if (id==="goMenu"){
+    U.cognome=$("#cg").value.trim(); U.nome=$("#nm").value.trim(); U.classe=$("#cl").value.trim();
+    if (!U.cognome||!U.nome||!U.classe) err="Scrivi cognome, nome e classe.";
+    else { err=""; screen=U.path?"menu":"path"; }
+    render(); return;
+  }
+  if (id==="chg"){
+    if (U.dirty&&U.log.length){ alert("Prima di cambiare alunno devi stampare il report."); screen="report"; render(); return; }
+    U={cognome:"",nome:"",classe:"",log:[],dirty:false,path:null}; screen="data"; render(); return;
+  }
+  const pp=e.target.closest("[data-path]"); if (pp){ U.path=pp.dataset.path; screen="menu"; render(); return; }
+  if (id==="chgPath"){ screen="path"; render(); return; }
+  const m=e.target.closest("[data-st]"); if (m){ X={st:+m.dataset.st,path:U.path}; screen="setup"; render(); return; }
+  if (id==="back"){ screen="menu"; render(); return; }
+  if (id==="rep"){ screen="report"; render(); window.scrollTo(0,0); return; }
+  if (id==="start"){
+    const n=+$("#nq").value;
+    X.steps=SET[X.path][X.st].steps.slice(0,n);
+    X.i=0;
+    X.rec={st:X.st,path:X.path,titolo:SET[X.path][X.st].t,n,quando:new Date().toLocaleString("it-IT"),items:[]};
+    U.log.push(X.rec); U.dirty=true;
+    screen="qa"; render(); window.scrollTo(0,0); return;
+  }
+  const o=e.target.closest("[data-o]");
+  if (o && X && !X.locked && !o.disabled){
+    const s=X.steps[X.i], txt=X.curOpts[+o.dataset.o], ok=txt===s.right;
+    if (ok){ o.classList.add("right"); document.querySelectorAll(".opt").forEach(b=>b.disabled=true); }
+    else { o.classList.add("wrong"); o.disabled=true; }
+    attempt(txt,ok); return;
+  }
+  if (id==="reveal"){
+    const c=X.cur, s=X.steps[X.i];
+    c.mostrata=true; c.tent.push({given:"(risposta mostrata)",ok:false,mostrata:true});
+    X.locked=true; U.dirty=true;
+    document.querySelectorAll("#h,#m").forEach(el=>el.disabled=true);
+    document.querySelectorAll(".opt").forEach((b,i)=>{ if (X.curOpts[i]===s.right) b.classList.add("right"); b.disabled=true; });
+    $("#fb").innerHTML=`<div class="fb ko">La risposta giusta è: ${esc(c.correct)}</div><div class="hint">${esc(s.expl)}</div>`;
+    $("#reveal").hidden=true; $("#next").hidden=false; $("#next").focus(); return;
+  }
+  if (id==="next"){
+    X.i++;
+    if (X.i>=X.steps.length) screen="end";
+    render(); window.scrollTo(0,0); return;
+  }
+  if (id==="save") saveReport();
+  if (id==="print") window.print();
+});
+document.addEventListener("change",e=>{ if (["h","m"].includes(e.target.id)) autoCheck(); });
+window.addEventListener("afterprint",()=>{ if (screen==="report"&&U.log.length){ U.dirty=false; render(); } });
+window.addEventListener("beforeunload",e=>{ if (U.dirty&&U.log.length){ e.preventDefault(); e.returnValue=""; } });
+let fs=20;
+$("#aPlus").onclick=()=>{ fs=Math.min(30,fs+2); document.documentElement.style.setProperty("--fs",fs+"px"); };
+$("#aMinus").onclick=()=>{ fs=Math.max(16,fs-2); document.documentElement.style.setProperty("--fs",fs+"px"); };
+render();
+</script>
+</body>
+</html>
