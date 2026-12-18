@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presentazione Genially</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111; }
+  body { display: flex; align-items: center; justify-content: center; }
+  /* Il riquadro mantiene il formato 16:9 e occupa il massimo spazio disponibile */
+  .frame {
+    position: relative;
+    width: min(100vw, calc(100vh * 16 / 9));
+    aspect-ratio: 16 / 9;
+  }
+  .frame iframe {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    border: 0;
+  }
+</style>
+</head>
+<body>
+  <div class="frame">
+    <iframe title="Titolo 1" frameborder="0" width="1200" height="675"
+      src="https://view.genially.com/6afadd796323e220ff107e82"
+      type="text/html" allowscriptaccess="always" allowfullscreen="true"
+      scrolling="yes" allownetworking="all"></iframe>
+  </div>
+</body>
+</html>
