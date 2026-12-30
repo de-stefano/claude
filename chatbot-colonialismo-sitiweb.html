@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <title>Assistente Documenti</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 30px auto; padding: 0 15px; background: #f4f6f8; }
+    .container { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    #login-box { text-align: center; padding: 30px 10px; }
+    #chat-section { display: none; }
+    #chat-box { height: 380px; overflow-y: auto; border: 1px solid #ddd; padding: 15px; border-radius: 8px; margin-bottom: 15px; background: #fafafa; }
+    .msg { margin-bottom: 12px; padding: 10px 14px; border-radius: 8px; line-height: 1.4; white-space: pre-wrap; }
+    .user { background: #0066cc; color: #fff; margin-left: 20%; text-align: right; }
+    .bot { background: #e9ecef; color: #222; margin-right: 20%; }
+    .controls { display: flex; gap: 8px; }
+    input[type="text"] { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; }
+    button { padding: 10px 16px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    .btn-send { background: #0066cc; color: #fff; }
+    .btn-print { background: #28a745; color: #fff; margin-top: 12px; width: 100%; }
+    .student-info { font-size: 14px; color: #555; margin-bottom: 10px; font-weight: bold; }
+
+    /* Regole per la stampa / salvataggio in PDF */
+    @media print {
+      body { background: #fff; margin: 0; }
+      .container { box-shadow: none; border: none; }
+      .controls, .btn-print { display: none; }
+      #chat-box { height: auto; overflow: visible; border: none; background: #fff; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Assistente Documenti</h2>
+
+    <!-- Schermata iniziale per inserire il nome -->
+    <div id="login-box">
+      <p>Inserisci il tuo <strong>nome e cognome</strong> per iniziare:</p>
+      <div class="controls" style="max-width: 400px; margin: 0 auto;">
+        <input type="text" id="student-name" placeholder="Es. Mario Rossi" onkeypress="if(event.key==='Enter') iniziaChat()">
+        <button class="btn-send" onclick="iniziaChat()">Inizia</button>
+      </div>
+    </div>
+
+    <!-- Area chat (nascosta finché non si inserisce il nome) -->
+    <div id="chat-section">
+      <div class="student-info" id="student-label"></div>
+      <div id="chat-box">
+        <div class="msg bot">Ciao! Fammi una domanda sui documenti caricati.</div>
+      </div>
+
+      <div class="controls">
+        <input type="text" id="user-input" placeholder="Scrivi la tua domanda..." onkeypress="if(event.key==='Enter') inviaMessaggio()">
+        <button class="btn-send" onclick="inviaMessaggio()">Invia</button>
+      </div>
+
+      <button class="btn-print" onclick="window.print()">Stampa o Salva Report in PDF</button>
+    </div>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyYANZOKDM8nz0GYfQo380EsCV_JEe7PVi-dAbofobeKBWlUf-pJ2a4WoyeKpLgXRyv/exec";
+    const sessionId = "S-" + Math.random().toString(36).substring(2, 8).toUpperCase();
+    let nomeStudente = "";
+
+    function iniziaChat() {
+      const inputNome = document.getElementById("student-name").value.trim();
+      if (!inputNome) {
+        alert("Per favore, inserisci il tuo nome prima di iniziare.");
+        return;
+      }
+      nomeStudente = inputNome;
+      document.getElementById("login-box").style.display = "none";
+      document.getElementById("chat-section").style.display = "block";
+      document.getElementById("student-label").textContent = "Studente: " + nomeStudente;
+      document.getElementById("user-input").focus();
+    }
+
+    async function inviaMessaggio() {
+      const input = document.getElementById("user-input");
+      const testo = input.value.trim();
+      if (!testo) return;
+
+      aggiungiMessaggio(testo, "user");
+      input.value = "";
+      const loadingDiv = aggiungiMessaggio("Sto cercando nei documenti...", "bot");
+
+      try {
+        const response = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            domanda: testo,
+            sessione: sessionId,
+            nome: nomeStudente
+          })
+        });
+        const data = await response.json();
+        loadingDiv.textContent = data.risposta;
+      } catch (err) {
+        loadingDiv.textContent = "Errore di connessione. Riprova.";
+      }
+    }
+
+    function aggiungiMessaggio(testo, classe) {
+      const box = document.getElementById("chat-box");
+      const div = document.createElement("div");
+      div.className = "msg " + classe;
+      div.textContent = testo;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      return div;
+    }
+  </script>
+</body>
+</html>
