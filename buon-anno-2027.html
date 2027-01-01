@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Speciale Capodanno 2027</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Great Vibes (corsivo elegante) e Inter (testo moderno) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Stili personalizzati per l'atmosfera festiva di Capodanno 2027 */
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 50% 0%, #17203f 0%, #0a0e1d 55%, #04060d 100%);
+            color: #f8fafc;
+            overflow: hidden; /* Evita barre di scorrimento durante la fuga del tasto NO */
+            min-height: 100vh;
+            margin: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-cursive {
+            font-family: 'Great Vibes', cursive;
+        }
+
+        /* Effetto testo dorato luminoso */
+        .gold-glow-text {
+            background: linear-gradient(135deg, #fff6d1 0%, #ffd700 35%, #d4af37 65%, #fff2b2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 18px rgba(212, 175, 55, 0.55));
+        }
+
+        /* Effetto vetro elegante (Glassmorphism) */
+        .glass-card {
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 215, 0, 0.25);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        }
+
+        /* Pulsante SÌ dorato */
+        .btn-gold {
+            background: linear-gradient(135deg, #f59e0b 0%, #ffd700 50%, #d97706 100%);
+            color: #0b0f19;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.6);
+            transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .btn-gold:hover {
+            transform: translateY(-3px) scale(1.04);
+            box-shadow: 0 0 32px rgba(255, 215, 0, 0.75);
+        }
+        .btn-gold:active {
+            transform: scale(0.97);
+        }
+
+        /* Pulsante NO argentato/scuro */
+        .btn-no {
+            background: rgba(30, 41, 59, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.4);
+            color: #cbd5e1;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+            transition: left 0.22s cubic-bezier(0.22, 1, 0.36, 1), top 0.22s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s ease, background-color 0.2s ease;
+        }
+        .btn-no:hover {
+            background: rgba(51, 65, 85, 0.95);
+            border-color: rgba(248, 113, 113, 0.6);
+            color: #fecaca;
+        }
+
+        /* Opzioni del quiz */
+        .quiz-option {
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid rgba(255, 215, 0, 0.18);
+            transition: all 0.2s ease;
+        }
+        .quiz-option:hover:not(:disabled) {
+            background: rgba(212, 175, 55, 0.18);
+            border-color: rgba(255, 215, 0, 0.65);
+            transform: translateX(4px);
+        }
+        .quiz-option.selected {
+            background: rgba(212, 175, 55, 0.28);
+            border-color: #ffd700;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.25);
+        }
+
+        /* Animazione comparsa schermate */
+        .fade-in {
+            animation: fadeInScale 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes fadeInScale {
+            0% {
+                opacity: 0;
+                transform: translateY(18px) scale(0.96);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* Stelle scintillanti di sfondo */
+        .star {
+            position: absolute;
+            background: #fff;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: twinkle var(--duration) ease-in-out infinite;
+            opacity: 0;
+        }
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.15; transform: scale(0.8); }
+            50% { opacity: 0.9; transform: scale(1.2); box-shadow: 0 0 8px #ffd700; }
+        }
+
+        /* Canvas per coriandoli e fuochi d'artificio */
+        #celebration-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        /* Animazione modale errore */
+        .shake-animation {
+            animation: shake 0.45s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-2px, 0, 0); }
+            20%, 80% { transform: translate3d(4px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+            40%, 60% { transform: translate3d(6px, 0, 0); }
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center relative w-full h-screen">
+
+    <!-- Contenitore stelle scintillanti di sfondo -->
+    <div id="stars-container" class="fixed inset-0 pointer-events-none z-0 overflow-hidden"></div>
+
+    <!-- Canvas per coriandoli e scintille -->
+    <canvas id="celebration-canvas"></canvas>
+
+    <!-- SCHERMATA 1: INIZIALE -->
+    <main id="screen-start" class="relative z-10 flex flex-col items-center justify-center text-center px-6 w-full max-w-2xl fade-in">
+        <span class="inline-block px-4 py-1.5 mb-5 rounded-full text-xs sm:text-sm font-semibold tracking-widest uppercase border border-amber-300/40 bg-amber-500/10 text-amber-200 shadow-lg">
+            ✨ Speciale Capodanno 2027 ✨
+        </span>
+        
+        <h1 class="font-cursive gold-glow-text text-6xl sm:text-8xl md:text-9xl leading-none py-2 select-none">
+            Iniziamo
+        </h1>
+        
+        <p class="text-slate-300 text-sm sm:text-base md:text-lg max-w-md mt-4 mb-10 font-light">
+            Sei pronto/a a lasciarti alle spalle il passato e scoprire cosa ha in serbo per te il nuovo anno?
+        </p>
+
+        <!-- Contenitore pulsanti -->
+        <div class="flex items-center justify-center gap-6 sm:gap-8 w-full min-h-[70px] relative">
+            <button id="btn-yes" class="btn-gold px-10 sm:px-12 py-3.5 sm:py-4 rounded-full font-bold text-lg sm:text-xl tracking-wide cursor-pointer z-20">
+                SÌ ✨
+            </button>
+            
+            <!-- Placeholder invisibile per mantenere l'equilibrio visivo quando il tasto NO diventa 'fixed' -->
+            <div id="btn-no-placeholder" class="hidden w-[110px] sm:w-[130px] h-[54px]"></div>
+
+            <button id="btn-no" class="btn-no px-9 sm:px-11 py-3.5 sm:py-4 rounded-full font-semibold text-lg sm:text-xl tracking-wide cursor-pointer z-30">
+                NO
+            </button>
+        </div>
+        
+        <p class="text-slate-500 text-xs mt-12 opacity-75">
+            (Un piccolo consiglio: non provare a premere "NO"...)
+        </p>
+    </main>
+
+    <!-- SCHERMATA 2: QUESTIONARIO DIVERTENTE -->
+    <section id="screen-quiz" class="hidden relative z-10 w-full max-w-xl px-4 sm:px-6 fade-in">
+        <div class="glass-card rounded-3xl p-6 sm:p-8 md:p-10 w-full relative overflow-hidden">
+            <!-- Barra di progresso -->
+            <div class="flex items-center justify-between text-xs text-amber-200/80 mb-2 font-medium tracking-wider uppercase">
+                <span id="quiz-step-label">Domanda 1 di 4</span>
+                <span>Capodanno 2027</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-7">
+                <div id="quiz-progress" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-500 rounded-full" style="width: 25%;"></div>
+            </div>
+
+            <!-- Domanda -->
+            <h2 id="quiz-question" class="text-xl sm:text-2xl font-bold text-white leading-snug mb-6">
+                <!-- Testo dinamico -->
+            </h2>
+
+            <!-- Opzioni -->
+            <div id="quiz-options" class="flex flex-col gap-3">
+                <!-- Bottoni dinamici -->
+            </div>
+
+            <!-- Box battuta/citazione divertente dopo la risposta -->
+            <div id="quiz-feedback" class="hidden mt-6 p-4 sm:p-5 rounded-2xl bg-amber-400/10 border border-amber-300/30 text-amber-100 fade-in">
+                <div class="flex items-start gap-3">
+                    <span class="text-2xl leading-none mt-0.5">🥂</span>
+                    <div>
+                        <p id="quiz-joke" class="text-sm sm:text-base leading-relaxed italic"></p>
+                    </div>
+                </div>
+                <div class="mt-5 flex justify-end">
+                    <button id="btn-next-question" class="btn-gold px-7 py-2.5 rounded-full font-bold text-sm sm:text-base cursor-pointer">
+                        Avanti →
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SCHERMATA 3: FINALE "BUON ANNO 2027" -->
+    <section id="screen-final" class="hidden relative z-10 flex flex-col items-center justify-center text-center px-6 w-full max-w-3xl fade-in">
+        <div class="glass-card rounded-3xl p-8 sm:p-12 w-full border-amber-300/40 relative">
+            <p class="text-amber-300 text-xs sm:text-sm uppercase tracking-[0.25em] font-semibold mb-3">
+                Brindiamo al futuro
+            </p>
+            
+            <h1 class="font-cursive gold-glow-text text-6xl sm:text-8xl md:text-9xl leading-none py-1">
+                Buon Anno
+            </h1>
+            
+            <div class="text-5xl sm:text-7xl font-bold tracking-[0.18em] text-transparent bg-clip-text bg-gradient-to-b from-white via-slate-200 to-amber-200 mt-1 mb-6 drop-shadow-lg">
+                2027
+            </div>
+
+            <div class="max-w-lg mx-auto p-4 rounded-2xl bg-slate-900/50 border border-white/10 mb-8">
+                <p id="final-quote" class="text-slate-200 text-sm sm:text-base md:text-lg leading-relaxed font-light italic">
+                    "Che il 2027 ti porti la stessa gioia di quando trovi soldi dimenticati in una vecchia giacca, la stessa energia del caffè delle 8 e la stessa serenità del divano la domenica sera!"
+                </p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                <button id="btn-more-confetti" class="btn-gold px-8 py-3.5 rounded-full font-bold text-base cursor-pointer w-full sm:w-auto">
+                    🎉 Lancia altri coriandoli!
+                </button>
+                <button id="btn-restart" class="px-8 py-3.5 rounded-full font-semibold text-base text-slate-200 bg-slate-800/80 border border-slate-500/40 hover:bg-slate-700 hover:border-amber-300/50 transition-all cursor-pointer w-full sm:w-auto">
+                    ↺ Ricomincia
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- MODALE DI ERRORE (Se si riesce a cliccare/toccare il tasto NO) -->
+    <div id="error-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div id="error-modal-box" class="glass-card rounded-3xl p-7 sm:p-9 max-w-md w-full text-center border-red-400/40 shadow-2xl shake-animation">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-red-500/20 border border-red-400/50 flex items-center justify-center text-3xl">
+                ⚠️
+            </div>
+            <h3 class="text-xl sm:text-2xl font-bold text-red-300 mb-2">
+                Errore 2027: Opzione non disponibile!
+            </h3>
+            <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-7">
+                Impossibile selezionare <strong>"NO"</strong>. Le regole ufficiali di Capodanno vietano severamente di rifiutare un anno nuovo pieno di fortuna e brindisi!
+            </p>
+            <button id="btn-close-error" class="w-full py-3.5 rounded-full bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-400 hover:to-rose-500 text-white font-bold text-base shadow-lg transition-all cursor-pointer">
+                Chiudi e torna all'inizio
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+           1. DATI DEL QUESTIONARIO E CITAZIONI CAPODANNO 2027
+           ========================================================= */
+        const quizData = [
+            {
+                question: "1. Qual è il tuo buon proposito per il 2027 che durerà sicuramente fino al... 2 gennaio?",
+                options: [
+                    { text: "🏃 Iscrivermi in palestra e andarci ogni giorno", joke: "Sì sì, vedremo a gennaio... quando la borsa della palestra resterà a prendere polvere vicino alla porta! 😂" },
+                    { text: "🥗 Mangiare sano ed evitare i dolci", joke: "Voglio proprio vedere a Pasqua e Natale! E ricordati: da quando la pizza e il sushi sono cibi sani? 🍕" },
+                    { text: "⏰ Dormire 8 ore a notte e svegliarmi presto", joke: "Ah, la favola più bella! Peccato che alle 23:45 parta sempre il video 'solo questo e poi dormo'. 📱" },
+                    { text: "😌 Non fare alcun proposito così non posso fallire", joke: "Genio assoluto! Non puoi deluderti se non ti aspetti assolutamente nulla da te stesso/a! 🏆" }
+                ]
+            },
+            {
+                question: "2. Qual è il tuo rituale scaramantico imprescindibile a mezzanotte?",
+                options: [
+                    { text: "🔴 Indossare qualcosa di rosso (e nasconderlo bene)", joke: "Sì sì, speriamo porti fortuna... anche se bastano un paio di calzini o un nastrino, così non devi dimostrarlo a nessuno! 😄" },
+                    { text: "🍲 Mangiare lenticchie sperando diventino monete d'oro", joke: "Buona fortuna! Da quando in qua mangiare tre piatti di lenticchie ti fa diventare ricco/a sfondato/a? 💸" },
+                    { text: "🥂 Stappare lo spumante senza rompere lampadari", joke: "Vedremo! Ogni anno qualcuno dice 'so stapparlo io' e poi partono i tappi in orbita. 🍾" },
+                    { text: "😴 Stare già nel mondo dei sogni all'1:05", joke: "Onestissimo! Il vero lusso del 2027 è svegliarsi il 1° gennaio riposati e in pigiama. 🛌" }
+                ]
+            },
+            {
+                question: "3. Se potessi sbloccare un superpotere esclusivo per tutto il 2027, quale sceglieresti?",
+                options: [
+                    { text: "🔋 Ricaricare la mia energia sociale in 10 secondi", joke: "Ti servirà moltissimo... soprattutto quando alle feste di famiglia ti fanno sempre le stesse cento domande! 🙃" },
+                    { text: "🧹 Teletrasportarmi direttamente a fine pulizie di casa", joke: "Sì, e magari anche far piegare i vestiti da soli! Quello sì che sarebbe un miracolo del 2027. ✨" },
+                    { text: "🍀 Trovare sempre fortuna e belle sorprese al primo tentativo", joke: "Stai chiedendo tanto anche a un superpotere! Al massimo puoi trovare la fila libera quando vai di fretta. ✨" },
+                    { text: "🍝 Mangiare tutto quello che voglio senza ingrassare", joke: "Sì sì, lo dicono tutti a dicembre... poi a gennaio il bottone dei pantaloni chiede pietà! 👖" }
+                ]
+            },
+            {
+                question: "4. Quale parola descrive meglio il tuo mood ufficiale per il 2027?",
+                options: [
+                    { text: "✨ Scintillante (come i fuochi d'artificio)", joke: "Sì sì, scintillante finché non suona la sveglia del lunedì mattina alle 7:00! ☕" },
+                    { text: "🚀 Ambizioso/a (ma con comodi pisolini inclusi)", joke: "Praticamente: 'Domani cambio vita'... e domani lo rimando a lunedì prossimo! 🛋️" },
+                    { text: "🍀 Fortunato/a (incrociamo tutte le dita!)", joke: "Incrocia anche quelle dei piedi già che ci sei, perché nel 2027 non si sa mai! 🤞" },
+                    { text: "😎 Improvvisato/a (vediamo come va, si vive una volta sola)", joke: "Il motto perfetto! Zero ansia, zero piani e tanta allegria fino a dicembre! 🎉" }
+                ]
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+
+        /* =========================================================
+           2. RIFERIMENTI AGLI ELEMENTI DEL DOM
+           ========================================================= */
+        const screenStart = document.getElementById('screen-start');
+        const screenQuiz = document.getElementById('screen-quiz');
+        const screenFinal = document.getElementById('screen-final');
+        
+        const btnYes = document.getElementById('btn-yes');
+        const btnNo = document.getElementById('btn-no');
+        const btnNoPlaceholder = document.getElementById('btn-no-placeholder');
+        const btnNoOriginalParent = btnNo.parentElement;
+        
+        const errorModal = document.getElementById('error-modal');
+        const errorModalBox = document.getElementById('error-modal-box');
+        const btnCloseError = document.getElementById('btn-close-error');
+
+        const quizStepLabel = document.getElementById('quiz-step-label');
+        const quizProgress = document.getElementById('quiz-progress');
+        const quizQuestion = document.getElementById('quiz-question');
+        const quizOptions = document.getElementById('quiz-options');
+        const quizFeedback = document.getElementById('quiz-feedback');
+        const quizJoke = document.getElementById('quiz-joke');
+        const btnNextQuestion = document.getElementById('btn-next-question');
+
+        const btnMoreConfetti = document.getElementById('btn-more-confetti');
+        const btnRestart = document.getElementById('btn-restart');
+
+        /* =========================================================
+           3. SFONDO STELLE SCINTILLANTI
+           ========================================================= */
+        function createStars() {
+            const container = document.getElementById('stars-container');
+            const starCount = window.innerWidth < 640 ? 45 : 85;
+            container.innerHTML = '';
+            
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                const size = Math.random() * 2.5 + 1;
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                star.style.left = `${Math.random() * 100}%`;
+                star.style.top = `${Math.random() * 100}%`;
+                star.style.setProperty('--duration', `${Math.random() * 3 + 2}s`);
+                star.style.animationDelay = `${Math.random() * 4}s`;
+                container.appendChild(star);
+            }
+        }
+        createStars();
+
+        /* =========================================================
+           4. LOGICA DI FUGA DEL TASTO "NO" (~1 cm / 42px)
+           ========================================================= */
+        let isNoFloating = false;
+        let lastMoveTime = 0;
+
+        function moveNoButton() {
+            const now = Date.now();
+            if (now - lastMoveTime < 120) return; // Evita scatti eccessivi nello stesso frame
+            lastMoveTime = now;
+
+            const rect = btnNo.getBoundingClientRect();
+            const margin = 20;
+            const maxX = Math.max(margin, window.innerWidth - rect.width - margin);
+            const maxY = Math.max(margin, window.innerHeight - rect.height - margin);
+            // Se è la prima volta che fugge, sposta il tasto direttamente nel body per evitare che i transform del genitore lo nascondano
+            if (!isNoFloating) {
+                btnNoPlaceholder.classList.remove('hidden');
+                document.body.appendChild(btnNo);
+                btnNo.style.position = 'fixed';
+                btnNo.style.zIndex = '40';
+                btnNo.style.left = `${rect.left}px`;
+                btnNo.style.top = `${rect.top}px`;
+                btnNo.style.margin = '0';
+                isNoFloating = true;
+            }
+
+            // Calcola una nuova posizione casuale sufficientemente distante da quella attuale
+            let newX, newY, attempts = 0;
+            do {
+                newX = Math.random() * (maxX - margin) + margin;
+                newY = Math.random() * (maxY - margin) + margin;
+                attempts++;
+            } while (Math.hypot(newX - rect.left, newY - rect.top) < 120 && attempts < 15);
+
+            // Forza l'aggiornamento con un piccolo frame di ritardo se era appena stato fissato
+            requestAnimationFrame(() => {
+                btnNo.style.left = `${newX}px`;
+                btnNo.style.top = `${newY}px`;
+            });
+        }
+
+        function resetNoButton() {
+            isNoFloating = false;
+            btnNoPlaceholder.classList.add('hidden');
+            if (btnNo.parentElement !== btnNoOriginalParent) {
+                btnNoOriginalParent.appendChild(btnNo);
+            }
+            btnNo.style.position = '';
+            btnNo.style.zIndex = '';
+            btnNo.style.left = '';
+            btnNo.style.top = '';
+            btnNo.style.margin = '';
+        }
+
+        // Controllo distanza del cursore del mouse dal bordo del tasto NO (~42px ≈ 1 cm)
+        document.addEventListener('mousemove', (e) => {
+            if (screenStart.classList.contains('hidden') || !errorModal.classList.contains('hidden')) {
+                return;
+            }
+
+            const rect = btnNo.getBoundingClientRect();
+            const threshold = 42; // circa 1 cm su schermi standard
+
+            // Calcola la distanza minima tra il punto del mouse e il rettangolo del pulsante
+            const dx = Math.max(rect.left - e.clientX, 0, e.clientX - rect.right);
+            const dy = Math.max(rect.top - e.clientY, 0, e.clientY - rect.bottom);
+            const distance = Math.hypot(dx, dy);
+
+            if (distance < threshold) {
+                moveNoButton();
+            }
+        });
+
+        // Se l'utente riesce comunque a cliccare o toccare il tasto NO (es. da tablet, smartphone o clic veloce)
+        btnNo.addEventListener('click', (e) => {
+            e.preventDefault();
+            showErrorModal();
+        });
+
+        function showErrorModal() {
+            errorModal.classList.remove('hidden');
+            // Riavvia l'animazione di shake
+            errorModalBox.classList.remove('shake-animation');
+            void errorModalBox.offsetWidth;
+            errorModalBox.classList.add('shake-animation');
+        }
+
+        btnCloseError.addEventListener('click', () => {
+            errorModal.classList.add('hidden');
+            resetNoButton();
+            // Torna pulitamente alla schermata iniziale
+            screenQuiz.classList.add('hidden');
+            screenFinal.classList.add('hidden');
+            screenStart.classList.remove('hidden');
+        });
+
+        /* =========================================================
+           5. LOGICA DEL QUESTIONARIO (Dopo aver cliccato "SÌ")
+           ========================================================= */
+        btnYes.addEventListener('click', () => {
+            resetNoButton();
+            currentQuestionIndex = 0;
+            screenStart.classList.add('hidden');
+            screenFinal.classList.add('hidden');
+            screenQuiz.classList.remove('hidden');
+            renderQuestion();
+        });
+
+        function renderQuestion() {
+            const data = quizData[currentQuestionIndex];
+            quizStepLabel.textContent = `Domanda ${currentQuestionIndex + 1} di ${quizData.length}`;
+            quizProgress.style.width = `${((currentQuestionIndex + 1) / quizData.length) * 100}%`;
+            quizQuestion.textContent = data.question;
+            quizFeedback.classList.add('hidden');
+            quizOptions.innerHTML = '';
+
+            data.options.forEach((opt) => {
+                const button = document.createElement('button');
+                button.className = 'quiz-option w-full text-left px-4 sm:px-5 py-3.5 rounded-2xl text-slate-100 text-sm sm:text-base font-medium cursor-pointer flex items-center justify-between';
+                button.innerHTML = `<span>${opt.text}</span>`;
+                
+                button.addEventListener('click', () => {
+                    // Evidenzia la scelta e disabilita le altre
+                    const allBtns = quizOptions.querySelectorAll('button');
+                    allBtns.forEach(b => {
+                        b.disabled = true;
+                        b.classList.remove('selected');
+                        b.classList.add('opacity-50');
+                    });
+                    button.classList.remove('opacity-50');
+                    button.classList.add('selected');
+
+                    // Mostra la battuta divertente
+                    quizJoke.textContent = opt.joke;
+                    quizFeedback.classList.remove('hidden');
+
+                    // Cambia il testo del bottone sull'ultima domanda
+                    if (currentQuestionIndex === quizData.length - 1) {
+                        btnNextQuestion.textContent = 'Scopri il finale! 🎆';
+                    } else {
+                        btnNextQuestion.textContent = 'Avanti →';
+                    }
+                });
+
+                quizOptions.appendChild(button);
+            });
+        }
+
+        btnNextQuestion.addEventListener('click', () => {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                renderQuestion();
+            } else {
+                showFinalScreen();
+            }
+        });
+
+        /* =========================================================
+           6. SCHERMATA FINALE E ANIMAZIONE CORIANDOLI / SCINTILLE
+           ========================================================= */
+        function showFinalScreen() {
+            screenQuiz.classList.add('hidden');
+            screenStart.classList.add('hidden');
+            screenFinal.classList.remove('hidden');
+            startCelebration();
+            // Esplosione iniziale extra di coriandoli
+            burstConfetti(120);
+        }
+
+        btnMoreConfetti.addEventListener('click', () => {
+            burstConfetti(100);
+            spawnFirework();
+        });
+
+        btnRestart.addEventListener('click', () => {
+            stopCelebration();
+            resetNoButton();
+            screenFinal.classList.add('hidden');
+            screenQuiz.classList.add('hidden');
+            screenStart.classList.remove('hidden');
+        });
+
+        // Gestione HTML5 Canvas
+        const canvas = document.getElementById('celebration-canvas');
+        const ctx = canvas.getContext('2d');
+        let animationFrameId = null;
+        let isCelebrating = false;
+
+        let confettiParticles = [];
+        let fireworkParticles = [];
+
+        const confettiColors = ['#ffd700', '#fff2b2', '#d4af37', '#ffffff', '#e2e8f0', '#f59e0b', '#fbbf24', '#38bdf8'];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            createStars();
+        });
+        resizeCanvas();
+
+        function createConfettiPiece(startFromTop = true) {
+            return {
+                x: Math.random() * canvas.width,
+                y: startFromTop ? -20 - Math.random() * 80 : Math.random() * canvas.height,
+                w: Math.random() * 10 + 5,
+                h: Math.random() * 6 + 4,
+                color: confettiColors[Math.floor(Math.random() * confettiColors.length)],
+                vx: (Math.random() - 0.5) * 2.5,
+                vy: Math.random() * 3 + 2,
+                rotation: Math.random() * 360,
+                rotationSpeed: (Math.random() - 0.5) * 8,
+                tilt: Math.random() * Math.PI,
+                tiltSpeed: Math.random() * 0.1 + 0.05
+            };
+        }
+
+        function burstConfetti(count = 80) {
+            for (let i = 0; i < count; i++) {
+                const piece = createConfettiPiece(true);
+                piece.y = Math.random() * -200;
+                piece.vy = Math.random() * 4 + 2.5;
+                confettiParticles.push(piece);
+            }
+        }
+
+        function spawnFirework() {
+            const centerX = Math.random() * canvas.width * 0.8 + canvas.width * 0.1;
+            const centerY = Math.random() * canvas.height * 0.45 + canvas.height * 0.1;
+            const color = confettiColors[Math.floor(Math.random() * confettiColors.length)];
+            const particleCount = 35;
+
+            for (let i = 0; i < particleCount; i++) {
+                const angle = (Math.PI * 2 * i) / particleCount;
+                const speed = Math.random() * 4 + 1.5;
+                fireworkParticles.push({
+                    x: centerX,
+                    y: centerY,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    alpha: 1,
+                    color: color,
+                    size: Math.random() * 2.5 + 1.5,
+                    decay: Math.random() * 0.018 + 0.012
+                });
+            }
+        }
+
+        let fireworkTimer = 0;
+
+        function animateCelebration() {
+            if (!isCelebrating) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Mantieni un flusso continuo di coriandoli
+            if (confettiParticles.length < 110) {
+                confettiParticles.push(createConfettiPiece(true));
+            }
+
+            // Disegna e aggiorna i coriandoli
+            for (let i = confettiParticles.length - 1; i >= 0; i--) {
+                const p = confettiParticles[i];
+                p.tilt += p.tiltSpeed;
+                p.x += p.vx + Math.sin(p.tilt) * 0.8;
+                p.y += p.vy;
+                p.rotation += p.rotationSpeed;
+
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate((p.rotation * Math.PI) / 180);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.cos(p.tilt));
+                ctx.restore();
+
+                if (p.y > canvas.height + 30) {
+                    confettiParticles.splice(i, 1);
+                }
+            }
+
+            // Fuochi d'artificio leggeri periodici
+            fireworkTimer++;
+            if (fireworkTimer > 95) {
+                spawnFirework();
+                fireworkTimer = 0;
+            }
+
+            // Disegna e aggiorna le scintille dei fuochi d'artificio
+            for (let i = fireworkParticles.length - 1; i >= 0; i--) {
+                const fp = fireworkParticles[i];
+                fp.x += fp.vx;
+                fp.y += fp.vy;
+                fp.vy += 0.04; // Leggera gravità
+                fp.alpha -= fp.decay;
+
+                if (fp.alpha <= 0) {
+                    fireworkParticles.splice(i, 1);
+                    continue;
+                }
+
+                ctx.save();
+                ctx.globalAlpha = fp.alpha;
+                ctx.fillStyle = fp.color;
+                ctx.beginPath();
+                ctx.arc(fp.x, fp.y, fp.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            animationFrameId = requestAnimationFrame(animateCelebration);
+        }
+
+        function startCelebration() {
+            if (isCelebrating) return;
+            isCelebrating = true;
+            confettiParticles = [];
+            fireworkParticles = [];
+            for (let i = 0; i < 65; i++) {
+                confettiParticles.push(createConfettiPiece(false));
+            }
+            spawnFirework();
+            animateCelebration();
+        }
+
+        function stopCelebration() {
+            isCelebrating = false;
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+                animationFrameId = null;
+            }
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            confettiParticles = [];
+            fireworkParticles = [];
+        }
+    </script>
+</body>
+</html>
