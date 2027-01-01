@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Capodanno 2027 - Elegant Typing Game</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cinzel (titoli eleganti) & Montserrat (testo pulito) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Stili personalizzati: Tema Nero Profondo + Oro Elegante + Glassmorphism */
+        :root {
+            --night-black: #050508;
+            --gold-primary: #e5c158;
+            --gold-bright: #ffd970;
+            --gold-deep: #b88a1e;
+            --crimson-accent: #c92a2a;
+            --warm-white: #f8f5ec;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--night-black);
+            color: var(--warm-white);
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            user-select: none;
+            background-image: radial-gradient(circle at 50% 0%, #141008 0%, #050508 65%, #030305 100%);
+        }
+
+        .font-cinzel {
+            font-family: 'Cinzel', serif;
+        }
+
+        /* Pannelli glassmorphism scuri con bordi sottili dorati */
+        .gold-panel {
+            background: rgba(10, 10, 14, 0.72);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(229, 193, 88, 0.35);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), inset 0 0 24px rgba(229, 193, 88, 0.05);
+            border-radius: 18px;
+        }
+
+        .gold-card {
+            background: rgba(14, 14, 20, 0.78);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(229, 193, 88, 0.25);
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Testo dorato con gradiente elegante */
+        .text-gold-gradient {
+            background: linear-gradient(135deg, #fff0b3 0%, #e5c158 45%, #c4962c 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .gold-glow {
+            text-shadow: 0 0 18px rgba(229, 193, 88, 0.45), 0 0 40px rgba(229, 193, 88, 0.18);
+        }
+
+        /* Pulsanti eleganti oro */
+        .gold-btn {
+            font-family: 'Cinzel', serif;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            background: linear-gradient(135deg, #f3d77c 0%, #d4a63a 100%);
+            color: #0b0905;
+            border: 1px solid rgba(255, 240, 179, 0.6);
+            border-radius: 9999px;
+            box-shadow: 0 8px 24px rgba(212, 166, 58, 0.28);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+            cursor: pointer;
+        }
+
+        .gold-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 30px rgba(212, 166, 58, 0.42);
+            filter: brightness(1.06);
+        }
+
+        .gold-btn:active {
+            transform: translateY(0px);
+            filter: brightness(0.96);
+        }
+
+        .gold-btn-outline {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 600;
+            letter-spacing: 0.8px;
+            background: rgba(15, 15, 20, 0.65);
+            color: #e5c158;
+            border: 1px solid rgba(229, 193, 88, 0.4);
+            border-radius: 9999px;
+            transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+            cursor: pointer;
+        }
+
+        .gold-btn-outline:hover {
+            background: rgba(229, 193, 88, 0.12);
+            border-color: rgba(229, 193, 88, 0.75);
+            transform: translateY(-1px);
+        }
+
+        /* Animazione leggera quando si perde una vita */
+        @keyframes softShake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-6px); }
+            40% { transform: translateX(6px); }
+            60% { transform: translateX(-4px); }
+            80% { transform: translateX(4px); }
+        }
+
+        .shake-active {
+            animation: softShake 0.35s ease-in-out;
+        }
+
+        /* Animazione fade-in elegante */
+        @keyframes fadeInScale {
+            0% { transform: scale(0.96); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .animate-fade-in {
+            animation: fadeInScale 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col">
+
+    <!-- Contenitore Principale -->
+    <div id="appContainer" class="relative w-full h-full flex flex-col">
+
+        <!-- BARRA SUPERIORE (HUD) pulita ed elegante -->
+        <header id="hudBar" class="hidden z-20 w-full px-4 sm:px-8 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
+            <!-- Sinistra: Livello e Progresso -->
+            <div class="flex items-center gap-3 pointer-events-auto">
+                <div class="gold-card px-4 py-2 flex items-center gap-3">
+                    <span class="font-cinzel text-sm sm:text-base font-bold text-[#e5c158] tracking-wider" id="hudLevelBadge">LIV. 1/4</span>
+                    <span class="hidden sm:inline w-px h-4 bg-[#e5c158]/30"></span>
+                    <span class="text-xs sm:text-sm font-medium text-[#f8f5ec]/90 hidden sm:inline" id="hudLevelName">L'Inizio della Notte</span>
+                </div>
+
+                <div class="gold-card px-3.5 py-2">
+                    <span class="text-xs sm:text-sm font-semibold text-[#e5c158] tracking-wide">
+                        <span id="hudProgress">0</span> / <span id="hudTarget">12</span>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Centro: Punteggio e Combo -->
+            <div class="flex items-center gap-2.5 pointer-events-auto">
+                <div class="gold-card px-5 py-2 border-[#e5c158]/40">
+                    <span class="font-cinzel text-base sm:text-lg font-bold text-[#ffd970] gold-glow tracking-wider">
+                        ★ <span id="hudScore">0</span>
+                    </span>
+                </div>
+                <div id="comboBadge" class="hidden gold-card px-3 py-1.5 border-[#e5c158]/60 bg-[#e5c158]/15">
+                    <span class="text-xs font-bold text-[#ffd970] tracking-widest uppercase" id="hudCombo">x2</span>
+                </div>
+            </div>
+
+            <!-- Destra: Vite e Audio -->
+            <div class="flex items-center gap-2.5 pointer-events-auto">
+                <div class="gold-card px-3.5 py-2 flex items-center gap-1" id="hudLives" aria-label="Vite rimaste">
+            <!-- Destra: Audio (nessun sistema di vite: la linea oro è la condizione immediata) -->
+            <div class="flex items-center gap-2.5 pointer-events-auto">
+                <button id="audioToggleBtnHud" onclick="toggleAudio()" title="Attiva/Disattiva Audio"
+                    class="gold-btn-outline px-3.5 py-2 text-sm flex items-center justify-center gap-1.5">
+                    <span id="audioIconHud">🔊</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- AREA CANVAS (Fuochi d'artificio continui oro, rossi, ambra, bianchi) -->
+        <main class="relative flex-1 w-full h-full overflow-hidden">
+            <canvas id="gameCanvas"></canvas>
+
+            <!-- Suggerimento discreto in basso durante il gioco -->
+            <div id="typingHintBar" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-10 pointer-events-none">
+                <div class="gold-card px-4 py-1.5 text-xs text-[#e5c158]/85 tracking-wide">
+                    Digita sulla tastiera prima che superino la linea oro
+                </div>
+            </div>
+        </main>
+
+        <!-- ========================================= -->
+        <!-- SCHERMATA 1: INIZIO                       -->
+        <!-- ========================================= -->
+        <div id="startScreen" class="absolute inset-0 z-30 flex items-center justify-center p-4 overflow-y-auto">
+            <div class="gold-panel w-full max-w-2xl p-7 sm:p-10 text-center animate-fade-in">
+                <div class="inline-block px-4 py-1 rounded-full border border-[#e5c158]/40 bg-[#e5c158]/10 mb-4">
+                    <span class="text-[11px] sm:text-xs font-semibold tracking-[0.22em] text-[#e5c158] uppercase">
+                        Edizione Speciale Capodanno
+                    </span>
+                </div>
+
+                <h1 class="font-cinzel text-4xl sm:text-6xl font-extrabold text-gold-gradient gold-glow tracking-wider leading-tight mb-3">
+                    CAPODANNO 2027
+                </h1>
+
+                <p class="text-sm sm:text-base text-[#f8f5ec]/80 max-w-lg mx-auto leading-relaxed mb-7">
+                    Sotto il cielo illuminato da fuochi d'artificio oro e rossi, digita le lettere e le parole festive prima che raggiungano la linea di mezzanotte.
+                </p>
+
+                <!-- Anteprima dei 4 Livelli -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8 text-left">
+                    <div class="gold-card p-3">
+                        <div class="font-cinzel text-xs font-bold text-[#e5c158] tracking-wider">LIVELLO 1</div>
+                        <div class="text-xs font-semibold text-[#f8f5ec] mt-1">L'Inizio della Notte</div>
+                        <div class="text-[11px] text-[#e5c158]/70 mt-0.5">Lettere • Normale</div>
+                    </div>
+                    <div class="gold-card p-3">
+                        <div class="font-cinzel text-xs font-bold text-[#e5c158] tracking-wider">LIVELLO 2</div>
+                        <div class="text-xs font-semibold text-[#f8f5ec] mt-1">Pioggia di Stelle</div>
+                        <div class="text-[11px] text-[#e5c158]/70 mt-0.5">Lettere • Veloce</div>
+                    </div>
+                    <div class="gold-card p-3">
+                        <div class="font-cinzel text-xs font-bold text-[#e5c158] tracking-wider">LIVELLO 3</div>
+                        <div class="text-xs font-semibold text-[#f8f5ec] mt-1">Sussurri di Mezzanotte</div>
+                        <div class="text-[11px] text-[#e5c158]/70 mt-0.5">Parole • Normale</div>
+                    </div>
+                    <div class="gold-card p-3">
+                        <div class="font-cinzel text-xs font-bold text-[#e5c158] tracking-wider">LIVELLO 4</div>
+                        <div class="text-xs font-semibold text-[#f8f5ec] mt-1">Il Conto alla Rovescia</div>
+                        <div class="text-[11px] text-[#e5c158]/70 mt-0.5">Parole • Veloce</div>
+                    </div>
+                </div>
+
+                <!-- Pulsanti Azione -->
+                <div class="flex flex-wrap items-center justify-center gap-4">
+                    <button id="startBtn" onclick="startGame()" class="gold-btn text-base sm:text-lg px-9 py-3.5 uppercase">
+                        Inizia a Giocare
+                    </button>
+                    <button onclick="toggleAudio()" class="gold-btn-outline text-sm px-5 py-3.5 flex items-center gap-2">
+                        <span id="audioIconStart">🔊</span> <span id="audioTextStart">Audio ON</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================= -->
+        <!-- SCHERMATA 2: INTERMEZZO TRA I LIVELLI     -->
+        <!-- ========================================= -->
+        <div id="intermissionScreen" class="hidden absolute inset-0 z-30 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]">
+            <div class="gold-panel w-full max-w-lg p-7 sm:p-9 text-center animate-fade-in">
+                <div class="text-xs font-semibold tracking-[0.22em] text-[#e5c158] uppercase mb-2" id="intermissionBadge">
+                    Livello 1 Completato
+                </div>
+
+                <h2 class="font-cinzel text-3xl sm:text-4xl font-bold text-gold-gradient gold-glow mb-3" id="intermissionTitle">
+                    Splendido!
+                </h2>
+
+                <p class="text-sm sm:text-base text-[#f8f5ec]/80 mb-6" id="intermissionDesc">
+                    Preparati per il prossimo capitolo della notte.
+                </p>
+
+                <!-- Barra di avanzamento elegante -->
+                <div class="mb-6">
+                    <div class="flex justify-between text-xs font-medium text-[#e5c158]/80 mb-2">
+                        <span>Avanzamento</span>
+                        <span id="intermissionProgressText">1 / 4</span>
+                    </div>
+                    <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden flex gap-1 p-0.5">
+                        <div id="progBar1" class="h-full w-1/4 rounded-full bg-[#e5c158]"></div>
+                        <div id="progBar2" class="h-full w-1/4 rounded-full bg-transparent"></div>
+                        <div id="progBar3" class="h-full w-1/4 rounded-full bg-transparent"></div>
+                        <div id="progBar4" class="h-full w-1/4 rounded-full bg-transparent"></div>
+                    </div>
+                </div>
+
+                <!-- Anteprima Prossimo Livello -->
+                <div class="gold-card p-4 mb-7 text-left">
+                    <div class="font-cinzel text-base font-bold text-[#e5c158]" id="nextLevelTitle">Livello 2: Pioggia di Stelle</div>
+                    <div class="text-xs sm:text-sm text-[#f8f5ec]/80 mt-1" id="nextLevelDesc">Le lettere ora scendono più rapidamente.</div>
+                </div>
+
+                <button id="nextLevelBtn" onclick="startNextLevel()" class="gold-btn text-base sm:text-lg px-8 py-3 w-full uppercase">
+                    Livello Successivo
+                </button>
+            </div>
+        </div>
+
+        <!-- ========================================= -->
+        <!-- SCHERMATA 3: GAME OVER                    -->
+        <!-- ========================================= -->
+        <div id="gameOverScreen" class="hidden absolute inset-0 z-30 flex items-center justify-center p-4 bg-black/65 backdrop-blur-[2px]">
+            <div class="gold-panel w-full max-w-md p-7 sm:p-9 text-center animate-fade-in">
+                <div class="text-xs font-semibold tracking-[0.22em] text-[#e05252] uppercase mb-2">
+                    Partita Terminata
+                </div>
+
+                <h2 class="font-cinzel text-3xl sm:text-4xl font-bold text-gold-gradient gold-glow mb-3">
+                    Partita Terminata
+                </h2>
+
+                <p class="text-sm text-[#f8f5ec]/85 mb-6 leading-relaxed">
+                    Una lettera ha superato la linea oro.
+                </p>
+
+                <div class="gold-card p-4 mb-7 flex justify-around">
+                    <div>
+                        <div class="text-[11px] text-[#e5c158]/70 uppercase tracking-wider">Livello Raggiunto</div>
+                        <div class="font-cinzel text-2xl font-bold text-[#f8f5ec] mt-0.5" id="gameOverLevel">1</div>
+                    </div>
+                    <div class="w-px bg-[#e5c158]/20"></div>
+                    <div>
+                        <div class="text-[11px] text-[#e5c158]/70 uppercase tracking-wider">Punteggio</div>
+                        <div class="font-cinzel text-2xl font-bold text-[#ffd970] mt-0.5" id="gameOverScore">0</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-3">
+                    <button onclick="retryCurrentLevel()" class="gold-btn text-base py-3 w-full uppercase">
+                        Riprova il Livello
+                    </button>
+                    <button onclick="restartFullGame()" class="gold-btn-outline text-sm py-2.5 w-full uppercase">
+                        Ricomincia da Capo
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================= -->
+        <!-- SCHERMATA 4: VITTORIA / BUON 2027!        -->
+        <!-- ========================================= -->
+        <div id="victoryScreen" class="hidden absolute inset-0 z-40 flex items-center justify-center p-4 pointer-events-none">
+            <div class="pointer-events-auto gold-panel w-full max-w-2xl p-8 sm:p-12 text-center animate-fade-in">
+                <div class="inline-block px-4 py-1 rounded-full border border-[#e5c158]/40 bg-[#e5c158]/10 mb-4">
+                    <span class="text-xs font-semibold tracking-[0.22em] text-[#e5c158] uppercase">
+                        4 / 4 Livelli Completati
+                    </span>
+                </div>
+
+                <h1 class="font-cinzel text-3xl sm:text-5xl font-extrabold text-gold-gradient gold-glow leading-tight my-3">
+                    FELICE E SERENO<br>ANNO NUOVO 2027!
+                </h1>
+
+                <p class="text-sm sm:text-base text-[#f8f5ec]/85 max-w-lg mx-auto leading-relaxed my-5">
+                    Che il <strong class="text-[#ffd970]">2027</strong> ti porti gioia, serenità, salute e luce in ogni giorno dell'anno. Grazie per aver festeggiato la mezzanotte!
+                </p>
+
+                <div class="inline-flex flex-col items-center gold-card px-8 py-3 my-4 border-[#e5c158]/45">
+                    <span class="text-[11px] uppercase tracking-[0.2em] text-[#e5c158]/80">Punteggio Finale</span>
+                    <span class="font-cinzel text-3xl sm:text-4xl font-bold text-[#ffd970] gold-glow mt-1" id="victoryScore">0</span>
+                </div>
+
+                <div class="mt-6">
+                    <button onclick="restartFullGame()" class="gold-btn text-base sm:text-lg px-10 py-3.5 uppercase">
+                        Gioca Ancora
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /* =====================================================================
+           CONFIGURAZIONE LIVELLI & DATI DI GIOCO
+        ===================================================================== */
+        const LEVELS = [
+            {
+                id: 1,
+                name: "L'Inizio della Notte",
+                desc: "Digita le singole lettere (A-Z) prima che superino la linea oro.",
+                type: "letters",
+                target: 12,
+                spawnInterval: 1500,
+                baseSpeed: 88,
+                speedVariance: 18
+            },
+            {
+                id: 2,
+                name: "Pioggia di Stelle",
+                desc: "Le singole lettere ora scendono più rapidamente.",
+                type: "letters",
+                target: 15,
+                spawnInterval: 1050,
+                baseSpeed: 155,
+                speedVariance: 28
+            },
+            {
+                id: 3,
+                name: "Sussurri di Mezzanotte",
+                desc: "Digita le parole corte di Capodanno seguendo l'ordine delle lettere.",
+                type: "words",
+                target: 8,
+                spawnInterval: 2300,
+                baseSpeed: 72,
+                speedVariance: 14
+            },
+            {
+                id: 4,
+                name: "Il Conto alla Rovescia",
+                desc: "Le parole festive scendono leggermente più velocemente verso il 2027.",
+                type: "words",
+                target: 10,
+                spawnInterval: 1850,
+                baseSpeed: 102,
+                speedVariance: 18
+            }
+        ];
+
+        const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        const NEW_YEAR_WORDS = [
+            "ORO", "LUCE", "FESTA", "CENA", "BRINDISI", "ANNO", "PACE",
+            "GIOIA", "2027", "STELLA", "BOTTO", "NOTTE", "AMORE",
+            "RISATE", "MUSICA"
+        ];
+
+        // Messaggi di feedback fini ed eleganti (nessuna onomatopea da fumetto)
+        const ELEGANT_FEEDBACK = ["Perfetto", "Splendido", "Brillante", "Ottimo", "Eccellente"];
+        
+        // Palette Fuochi d'Artificio: Oro, Rosso Cremisi, Arancione Fuoco, Ambra, Bianco Scintillante
+        const FIREWORK_COLORS = ["#FFD700", "#E5C158", "#FF2A2A", "#FF5E00", "#FFAA00", "#FFFDF5"];
+
+        /* =====================================================================
+           SINTETIZZATORE AUDIO (Web Audio API)
+        ===================================================================== */
+        let audioCtx = null;
+        let audioEnabled = true;
+
+        function ensureAudio() {
+            if (!audioEnabled) return false;
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) {
+                    audioCtx = new AudioContext();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            return !!audioCtx;
+        }
+
+        function toggleAudio() {
+            audioEnabled = !audioEnabled;
+            const icon = audioEnabled ? "🔊" : "🔇";
+            const text = audioEnabled ? "Audio ON" : "Audio OFF";
+            document.getElementById('audioIconHud').textContent = icon;
+            document.getElementById('audioIconStart').textContent = icon;
+            document.getElementById('audioTextStart').textContent = text;
+            if (audioEnabled) {
+                ensureAudio();
+                playSparkleSound();
+            }
+        }
+
+        function playSparkleSound() {
+            if (!ensureAudio()) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            const freq = 660 + Math.random() * 240;
+            osc.frequency.setValueAtTime(freq, now);
+            osc.frequency.exponentialRampToValueAtTime(freq * 1.4, now + 0.08);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.15);
+        }
+
+        function playPopExplosion() {
+            if (!ensureAudio()) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(880, now + 0.14);
+            gain.gain.setValueAtTime(0.09, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.2);
+        }
+
+        function playErrorSound() {
+            if (!ensureAudio()) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(220, now);
+            osc.frequency.exponentialRampToValueAtTime(65, now + 0.55);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.6);
+        }
+
+        function playWrongKeyTick() {
+            if (!ensureAudio()) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(140, now);
+            osc.frequency.exponentialRampToValueAtTime(85, now + 0.08);
+            gain.gain.setValueAtTime(0.07, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.1);
+        }
+
+        function playLevelUpFanfare() {
+            if (!ensureAudio()) return;
+            const notes = [523.25, 659.25, 783.99, 1046.50];
+            const now = audioCtx.currentTime;
+            notes.forEach((freq, idx) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                const start = now + idx * 0.12;
+                osc.frequency.setValueAtTime(freq, start);
+                gain.gain.setValueAtTime(0.11, start);
+                gain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(start);
+                osc.stop(start + 0.46);
+            });
+        }
+
+        function playFireworkPop(volume = 0.06) {
+            if (!ensureAudio()) return;
+            const now = audioCtx.currentTime;
+            const bufferSize = audioCtx.sampleRate * 0.22;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.28));
+            }
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(650 + Math.random() * 850, now);
+
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(volume, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+            noise.start(now);
+        }
+
+        /* =====================================================================
+           STATO GLOBALE DEL GIOCO & CANVAS
+        ===================================================================== */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let gameState = 'START';
+        let currentLevelIndex = 0;
+        let score = 0;
+        let combo = 0;
+        let destroyedInLevel = 0;
+        let lineFlashTimer = 0;
+
+        let fallingItems = [];
+        let activeTargetId = null;
+        let nextItemId = 1;
+
+        let particles = [];
+        let popups = [];
+        let bgStars = [];
+
+        let bgFireworks = [];
+        let fwSpawnTimer = 0;
+
+        let lastTime = 0;
+        let spawnTimer = 0;
+        let animFrameId = null;
+
+        function resizeCanvas() {
+            const parent = canvas.parentElement;
+            const dpr = window.devicePixelRatio || 1;
+            const width = parent.clientWidth;
+            const height = parent.clientHeight;
+            canvas.width = Math.max(1, width * dpr);
+            canvas.height = Math.max(1, height * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            initBackgroundStars(width, height);
+        }
+
+        function initBackgroundStars(w, h) {
+            bgStars = [];
+            for (let i = 0; i < 65; i++) {
+                bgStars.push({
+                    x: Math.random() * w,
+                    y: Math.random() * h,
+                    r: 0.7 + Math.random() * 1.8,
+                    alpha: 0.2 + Math.random() * 0.5,
+                    twinkleSpeed: 1 + Math.random() * 2.2,
+                    color: i % 4 === 0 ? "#E5C158" : (i % 7 === 0 ? "#FFAA00" : "#FFFDF5")
+                });
+            }
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        function getLogicalSize() {
+            const parent = canvas.parentElement;
+            return { w: parent.clientWidth, h: parent.clientHeight };
+        }
+
+        function getDangerLineY() {
+            const { h } = getLogicalSize();
+            return Math.round(h * 0.82);
+        }
+
+        /* =====================================================================
+           FUOCHI D'ARTIFICIO DI SFONDO
+        ===================================================================== */
+        function spawnBgFirework(isVictory = false) {
+            const { w, h } = getLogicalSize();
+            const x = 60 + Math.random() * Math.max(40, w - 120);
+            const y = 50 + Math.random() * (h * (isVictory ? 0.65 : 0.52));
+            const color = FIREWORK_COLORS[Math.floor(Math.random() * FIREWORK_COLORS.length)];
+            const secondaryColor = FIREWORK_COLORS[Math.floor(Math.random() * FIREWORK_COLORS.length)];
+            const count = isVictory ? 46 : 28;
+
+            if (isVictory && audioEnabled && audioCtx) {
+                playFireworkPop(0.08);
+            }
+
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.16;
+                const speed = (isVictory ? 120 : 80) + Math.random() * (isVictory ? 185 : 120);
+                bgFireworks.push({
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    color: i % 3 === 0 ? secondaryColor : color,
+                    size: (isVictory ? 2.2 : 1.8) + Math.random() * 2.2,
+                    life: (isVictory ? 1.1 : 0.85) + Math.random() * 0.55,
+                    maxLife: isVictory ? 1.65 : 1.4,
+                    alphaScale: isVictory ? 1 : 0.58
+                });
+            }
+        }
+
+        /* =====================================================================
+           GESTIONE SCHERMATE E HUD
+        ===================================================================== */
+        function hideAllScreens() {
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('intermissionScreen').classList.add('hidden');
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            document.getElementById('victoryScreen').classList.add('hidden');
+        }
+
+        function showHud(visible) {
+            document.getElementById('hudBar').classList.toggle('hidden', !visible);
+            document.getElementById('typingHintBar').classList.toggle('hidden', !visible);
+        }
+
+        function updateHud() {
+            const lvl = LEVELS[currentLevelIndex];
+            document.getElementById('hudLevelBadge').textContent = `LIV. ${lvl.id}/4`;
+            document.getElementById('hudLevelName').textContent = lvl.name;
+            document.getElementById('hudProgress').textContent = destroyedInLevel;
+            document.getElementById('hudTarget').textContent = lvl.target;
+            document.getElementById('hudScore').textContent = score;
+
+            const comboBadge = document.getElementById('comboBadge');
+            if (combo >= 2) {
+                comboBadge.classList.remove('hidden');
+                document.getElementById('hudCombo').textContent = `x${combo}`;
+            } else {
+                comboBadge.classList.add('hidden');
+            }
+        }
+
+        /* =====================================================================
+           LOGICA DI AVVIO / LIVELLI
+        ===================================================================== */
+        function startGame() {
+            ensureAudio();
+            score = 0;
+            combo = 0;
+            currentLevelIndex = 0;
+            startLevel(currentLevelIndex);
+        }
+
+        function startLevel(index) {
+            currentLevelIndex = index;
+            destroyedInLevel = 0;
+            lineFlashTimer = 0;
+            fallingItems = [];
+            particles = [];
+            popups = [];
+            activeTargetId = null;
+            spawnTimer = 300;
+
+            hideAllScreens();
+            showHud(true);
+            updateHud();
+
+            gameState = 'PLAYING';
+            lastTime = performance.now();
+            spawnItem();
+        }
+
+        function startNextLevel() {
+            ensureAudio();
+            if (currentLevelIndex + 1 < LEVELS.length) {
+                startLevel(currentLevelIndex + 1);
+            } else {
+                triggerVictory();
+            }
+        }
+
+        function retryCurrentLevel() {
+            ensureAudio();
+            startLevel(currentLevelIndex);
+        }
+
+        function restartFullGame() {
+            ensureAudio();
+            startGame();
+        }
+
+        function triggerIntermission() {
+            gameState = 'INTERMISSION';
+            playLevelUpFanfare();
+            const completedLvl = LEVELS[currentLevelIndex];
+            const nextLvl = LEVELS[currentLevelIndex + 1];
+
+            document.getElementById('intermissionBadge').textContent = `Livello ${completedLvl.id} Completato`;
+            document.getElementById('intermissionTitle').textContent =
+                ELEGANT_FEEDBACK[Math.floor(Math.random() * ELEGANT_FEEDBACK.length)] + "!";
+            document.getElementById('intermissionProgressText').textContent = `${completedLvl.id} / 4`;
+
+            for (let i = 1; i <= 4; i++) {
+                const seg = document.getElementById(`progBar${i}`);
+                seg.style.backgroundColor = i <= completedLvl.id ? '#e5c158' : 'transparent';
+            }
+
+            if (nextLvl) {
+                document.getElementById('nextLevelTitle').textContent = `Livello ${nextLvl.id}: ${nextLvl.name}`;
+                document.getElementById('nextLevelDesc').textContent = nextLvl.desc;
+            }
+
+            showHud(false);
+            document.getElementById('intermissionScreen').classList.remove('hidden');
+        }
+
+        function triggerGameOver() {
+            gameState = 'GAMEOVER';
+            showHud(false);
+            document.getElementById('gameOverLevel').textContent = LEVELS[currentLevelIndex].id;
+            document.getElementById('gameOverScore').textContent = score;
+            document.getElementById('gameOverScreen').classList.remove('hidden');
+        }
+
+        function triggerVictory() {
+            gameState = 'VICTORY';
+            showHud(false);
+            document.getElementById('victoryScore').textContent = score;
+            document.getElementById('victoryScreen').classList.remove('hidden');
+            playLevelUpFanfare();
+            for (let i = 0; i < 4; i++) {
+                setTimeout(() => spawnBgFirework(true), i * 240);
+            }
+        }
+
+        /* =====================================================================
+           GENERAZIONE LETTERE E PAROLE
+        ===================================================================== */
+        function spawnItem() {
+            const lvl = LEVELS[currentLevelIndex];
+            const { w } = getLogicalSize();
+
+            let text = "";
+            if (lvl.type === "letters") {
+                const existing = new Set(fallingItems.map(i => i.text));
+                for (let tries = 0; tries < 10; tries++) {
+                    const ch = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+                    if (!existing.has(ch)) { text = ch; break; }
+                }
+                if (!text) text = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+            } else {
+                const existing = new Set(fallingItems.map(i => i.text));
+                for (let tries = 0; tries < 10; tries++) {
+                    const word = NEW_YEAR_WORDS[Math.floor(Math.random() * NEW_YEAR_WORDS.length)];
+                    if (!existing.has(word)) { text = word; break; }
+                }
+                if (!text) text = NEW_YEAR_WORDS[Math.floor(Math.random() * NEW_YEAR_WORDS.length)];
+            }
+
+            const paddingX = lvl.type === "letters" ? 70 : 120;
+            const x = paddingX + Math.random() * Math.max(40, w - paddingX * 2);
+            const speed = lvl.baseSpeed + Math.random() * lvl.speedVariance;
+
+            fallingItems.push({
+                id: nextItemId++,
+                text: text,
+                typedCount: 0,
+                x: x,
+                y: -45,
+                speed: speed
+            });
+        }
+
+        /* =====================================================================
+           EFFETTI VISIVI: PARTICELLE & FEEDBACK ELEGANTE
+        ===================================================================== */
+        function createBurst(x, y, color, count = 14) {
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+                const speed = 70 + Math.random() * 170;
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    size: 2 + Math.random() * 3.5,
+                    color: i % 2 === 0 ? color : '#FFFDF5',
+                    life: 0.45 + Math.random() * 0.35,
+                    maxLife: 0.8
+                });
+            }
+        }
+
+        function createElegantPopup(x, y, text, color) {
+            popups.push({
+                x: x,
+                y: y,
+                text: text,
+                color: color,
+                life: 0.85,
+                maxLife: 0.85
+            });
+        }
+
+        function triggerShake() {
+            const app = document.getElementById('appContainer');
+            app.classList.remove('shake-active');
+            void app.offsetWidth;
+            app.classList.add('shake-active');
+        }
+
+        /* =====================================================================
+           GESTIONE TASTIERA (Supporta lettere e cifre come "2027")
+        ===================================================================== */
+        window.addEventListener('keydown', (e) => {
+            if (gameState !== 'PLAYING') {
+                if (e.key === 'Enter') {
+                    if (gameState === 'START') startGame();
+                    else if (gameState === 'INTERMISSION') startNextLevel();
+                    else if (gameState === 'GAMEOVER') retryCurrentLevel();
+                }
+                return;
+            }
+
+            if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
+
+            const pressed = e.key.toUpperCase();
+            if (!/[A-Z0-9]/.test(pressed)) return;
+
+            handleTypedChar(pressed);
+        });
+
+        function handleTypedChar(ch) {
+            const lvl = LEVELS[currentLevelIndex];
+
+            if (lvl.type === "letters") {
+                const matches = fallingItems
+                    .filter(item => item.text === ch)
+                    .sort((a, b) => b.y - a.y);
+
+                if (matches.length > 0) {
+                    destroyItem(matches[0]);
+                } else {
+                    combo = 0;
+                    playWrongKeyTick();
+                    updateHud();
+                }
+            } else {
+                let target = fallingItems.find(item => item.id === activeTargetId);
+
+                if (target) {
+                    const expectedChar = target.text[target.typedCount];
+                    if (expectedChar === ch) {
+                        target.typedCount++;
+                        playSparkleSound();
+                        createBurst(target.x, target.y, '#E5C158', 5);
+                        if (target.typedCount >= target.text.length) {
+                            destroyItem(target);
+                        }
+                        return;
+                    }
+                }
+
+                const candidates = fallingItems
+                    .filter(item => item.text[0] === ch)
+                    .sort((a, b) => b.y - a.y);
+
+                if (candidates.length > 0) {
+                    if (target && target.id !== candidates[0].id) {
+                        target.typedCount = 0;
+                    }
+                    const newTarget = candidates[0];
+                    activeTargetId = newTarget.id;
+                    newTarget.typedCount = 1;
+                    playSparkleSound();
+                    createBurst(newTarget.x, newTarget.y, '#FFD970', 5);
+                    if (newTarget.typedCount >= newTarget.text.length) {
+                        destroyItem(newTarget);
+                    }
+                } else {
+                    combo = 0;
+                    playWrongKeyTick();
+                    updateHud();
+                }
+            }
+        }
+
+        function destroyItem(item) {
+            const idx = fallingItems.indexOf(item);
+            if (idx !== -1) fallingItems.splice(idx, 1);
+            if (activeTargetId === item.id) activeTargetId = null;
+
+            combo++;
+            destroyedInLevel++;
+            const pointsEarned = (LEVELS[currentLevelIndex].type === "words" ? 250 : 100) + Math.min(combo, 10) * 20;
+            score += pointsEarned;
+
+            playPopExplosion();
+            createBurst(item.x, item.y, '#FFD700', 18);
+
+            const msg = ELEGANT_FEEDBACK[Math.floor(Math.random() * ELEGANT_FEEDBACK.length)];
+            createElegantPopup(item.x, item.y - 12, msg, '#FFD970');
+
+            updateHud();
+
+            const lvl = LEVELS[currentLevelIndex];
+            if (destroyedInLevel >= lvl.target) {
+                if (currentLevelIndex === LEVELS.length - 1) {
+                    triggerVictory();
+                } else {
+                    triggerIntermission();
+                }
+            }
+        }
+
+        /* =====================================================================
+           LOOP PRINCIPALE DI GIOCO
+        ===================================================================== */
+        function gameLoop(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
+            lastTime = timestamp;
+
+            update(dt);
+            render(timestamp);
+
+            animFrameId = requestAnimationFrame(gameLoop);
+        }
+
+        function update(dt) {
+            const isVictory = (gameState === 'VICTORY');
+            if (lineFlashTimer > 0) {
+                lineFlashTimer = Math.max(0, lineFlashTimer - dt);
+            }
+            fwSpawnTimer -= dt * 1000;
+            if (fwSpawnTimer <= 0) {
+                spawnBgFirework(isVictory);
+                fwSpawnTimer = isVictory ? (420 + Math.random() * 350) : (1200 + Math.random() * 850);
+            }
+
+            for (let i = bgFireworks.length - 1; i >= 0; i--) {
+                const p = bgFireworks[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.vy += 90 * dt;
+                p.vx *= 0.985;
+                p.life -= dt;
+                if (p.life <= 0) bgFireworks.splice(i, 1);
+            }
+
+            if (gameState !== 'PLAYING') return;
+
+            const lvl = LEVELS[currentLevelIndex];
+            const dangerY = getDangerLineY();
+
+            spawnTimer -= dt * 1000;
+            if (spawnTimer <= 0 && fallingItems.length < 7) {
+                spawnItem();
+                spawnTimer = lvl.spawnInterval;
+            }
+
+            for (let i = fallingItems.length - 1; i >= 0; i--) {
+                const item = fallingItems[i];
+                item.y += item.speed * dt;
+
+                if (item.y >= dangerY) {
+                    fallingItems.splice(i, 1);
+                    if (activeTargetId === item.id) activeTargetId = null;
+
+                    combo = 0;
+                    lineFlashTimer = 0.65;
+                    playErrorSound();
+                    triggerShake();
+                    createBurst(item.x, dangerY, '#FF3B3B', 22);
+                    createBurst(item.x, dangerY, '#FFD700', 14);
+                    updateHud();
+                    triggerGameOver();
+                    return;
+                }
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.vy += 120 * dt;
+                p.life -= dt;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            for (let i = popups.length - 1; i >= 0; i--) {
+                const pop = popups[i];
+                pop.y -= 28 * dt;
+                pop.life -= dt;
+                if (pop.life <= 0) popups.splice(i, 1);
+            }
+        }
+
+        function render(timestamp) {
+            const { w, h } = getLogicalSize();
+            ctx.clearRect(0, 0, w, h);
+
+            // 1. Stelle di sfondo
+            for (const s of bgStars) {
+                const alpha = s.alpha * (0.65 + 0.35 * Math.sin(timestamp * 0.001 * s.twinkleSpeed + s.x));
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = s.color;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // 2. Fuochi d'artificio di sfondo
+            for (const p of bgFireworks) {
+                const progress = Math.max(0, p.life / p.maxLife);
+                ctx.save();
+                ctx.globalAlpha = progress * p.alphaScale;
+                ctx.fillStyle = p.color;
+                ctx.shadowColor = p.color;
+                ctx.shadowBlur = 10;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size * (0.5 + 0.5 * progress), 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            const dangerY = getDangerLineY();
+
+            // 3. Linea oro (condizione di sconfitta immediata se superata)
+            if (gameState === 'PLAYING' || (gameState === 'GAMEOVER' && lineFlashTimer > 0)) {
+                const isFlashing = lineFlashTimer > 0;
+                const pulse = 0.72 + 0.28 * Math.sin(timestamp * 0.004);
+
+                const grad = ctx.createLinearGradient(0, dangerY - 18, 0, dangerY + 20);
+                if (isFlashing) {
+                    grad.addColorStop(0, 'rgba(255, 42, 42, 0)');
+                    grad.addColorStop(0.5, 'rgba(255, 42, 42, 0.45)');
+                    grad.addColorStop(1, 'rgba(255, 42, 42, 0)');
+                } else {
+                    grad.addColorStop(0, 'rgba(229, 193, 88, 0)');
+                    grad.addColorStop(0.5, `rgba(229, 193, 88, ${0.18 * pulse})`);
+                    grad.addColorStop(1, 'rgba(229, 193, 88, 0)');
+                }
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, dangerY - 18, w, 38);
+
+                ctx.save();
+                ctx.lineWidth = isFlashing ? 4 : 2.5;
+                const lineGrad = ctx.createLinearGradient(0, dangerY, w, dangerY);
+                if (isFlashing) {
+                    lineGrad.addColorStop(0, '#ff2a2a');
+                    lineGrad.addColorStop(0.5, '#ffd700');
+                    lineGrad.addColorStop(1, '#ff2a2a');
+                    ctx.shadowColor = '#ff2a2a';
+                    ctx.shadowBlur = 22;
+                } else {
+                    lineGrad.addColorStop(0, 'rgba(184, 138, 30, 0.35)');
+                    lineGrad.addColorStop(0.25, '#e5c158');
+                    lineGrad.addColorStop(0.5, '#fff0b3');
+                    lineGrad.addColorStop(0.75, '#e5c158');
+                    lineGrad.addColorStop(1, 'rgba(184, 138, 30, 0.35)');
+                    ctx.shadowColor = '#e5c158';
+                    ctx.shadowBlur = 12 * pulse;
+                }
+                ctx.strokeStyle = lineGrad;
+                ctx.beginPath();
+                ctx.moveTo(0, dangerY);
+                ctx.lineTo(w, dangerY);
+                ctx.stroke();
+
+                // Sottile linea tratteggiata dorata appena sopra per maggiore chiarezza visiva
+                ctx.setLineDash([8, 8]);
+                ctx.lineWidth = 1;
+                ctx.strokeStyle = isFlashing ? 'rgba(255, 107, 107, 0.7)' : 'rgba(255, 217, 112, 0.35)';
+                ctx.shadowBlur = 0;
+                ctx.beginPath();
+                ctx.moveTo(0, dangerY - 5);
+                ctx.lineTo(w, dangerY - 5);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Piccola etichetta elegante nell'angolo sinistro
+                ctx.font = "600 10px 'Cinzel', serif";
+                ctx.fillStyle = isFlashing ? '#ff8080' : 'rgba(229, 193, 88, 0.75)';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'bottom';
+                ctx.fillText('LINEA ORO', 18, dangerY - 9);
+                ctx.restore();
+            }
+
+            // 4. Lettere e parole eleganti in glassmorphism scuro e oro
+            for (const item of fallingItems) {
+                const isTargeted = item.id === activeTargetId;
+                const isLetter = item.text.length === 1;
+
+                ctx.save();
+                ctx.translate(item.x, item.y);
+
+                ctx.font = isLetter ? "600 30px 'Cinzel', serif" : "600 22px 'Montserrat', sans-serif";
+                const textWidth = ctx.measureText(item.text).width;
+                const boxW = isLetter ? 60 : textWidth + 36;
+                const boxH = isLetter ? 60 : 48;
+
+                // Bagliore dorato soffuso
+                ctx.shadowColor = isTargeted ? 'rgba(255, 217, 112, 0.5)' : 'rgba(229, 193, 88, 0.2)';
+                ctx.shadowBlur = isTargeted ? 18 : 10;
+
+                // Sfondo vetro scuro
+                ctx.fillStyle = isTargeted ? 'rgba(32, 24, 10, 0.88)' : 'rgba(12, 12, 18, 0.82)';
+                ctx.strokeStyle = isTargeted ? '#ffd970' : 'rgba(229, 193, 88, 0.48)';
+                ctx.lineWidth = isTargeted ? 2 : 1.25;
+                roundRect(ctx, -boxW / 2, -boxH / 2, boxW, boxH, 12);
+                ctx.fill();
+                ctx.stroke();
+
+                // Disattiva shadow per il testo nitido
+                ctx.shadowBlur = 0;
+                ctx.textBaseline = 'middle';
+                if (isLetter) {
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#ffd970';
+                    ctx.fillText(item.text, 0, 1);
+                } else {
+                    ctx.textAlign = 'left';
+                    let curX = -textWidth / 2;
+                    for (let i = 0; i < item.text.length; i++) {
+                        const ch = item.text[i];
+                        const chW = ctx.measureText(ch).width;
+                        ctx.fillStyle = (i < item.typedCount) ? '#ffd970' : '#f8f5ec';
+                        ctx.fillText(ch, curX, 1);
+                        curX += chW;
+                    }
+                }
+
+                ctx.restore();
+            }
+
+            // 5. Particelle scintillanti
+            for (const p of particles) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                ctx.fillStyle = p.color;
+                ctx.shadowColor = p.color;
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size * (p.life / p.maxLife), 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // 6. Testo di feedback fine ed elegante
+            for (const pop of popups) {
+                const progress = pop.life / pop.maxLife;
+                ctx.save();
+                ctx.translate(pop.x, pop.y);
+                ctx.globalAlpha = Math.min(1, progress * 1.3);
+                ctx.font = "600 18px 'Cinzel', serif";
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.shadowColor = pop.color;
+                ctx.shadowBlur = 10;
+                ctx.fillStyle = pop.color;
+                ctx.fillText(pop.text, 0, 0);
+                ctx.restore();
+            }
+        }
+
+        function roundRect(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+        }
+
+        /* =====================================================================
+           INIZIALIZZAZIONE
+        ===================================================================== */
+        window.onload = function () {
+            resizeCanvas();
+            spawnBgFirework(false);
+            setTimeout(() => spawnBgFirework(false), 450);
+            lastTime = performance.now();
+            animFrameId = requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>

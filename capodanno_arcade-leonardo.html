@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Capodanno Arcade - Corsa alla Mezzanotte</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Tone.js per effetti sonori arcade sintetizzati (nessun file audio esterno) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <!-- Google Fonts: Fredoka (giocoso e leggibile) e Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* Stili personalizzati per estetica Arcade di Capodanno */
+        :root {
+            --bg-deep: #060919;
+            --gold: #facc15;
+            --amber: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top, #171e42 0%, #060919 70%);
+            color: #f8fafc;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        .font-arcade {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Contenitore del canvas responsivo */
+        .game-stage-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 720px;
+            aspect-ratio: 4 / 3;
+            max-height: 68vh;
+            border-radius: 1.5rem;
+            overflow: hidden;
+            border: 3px solid rgba(250, 204, 21, 0.45);
+            box-shadow: 0 0 35px rgba(250, 204, 21, 0.18), 0 20px 50px rgba(0, 0, 0, 0.7);
+            background: #050816;
+            touch-action: none; /* Impedisce lo scroll durante il trascinamento su mobile */
+        }
+
+        @media (max-width: 640px) {
+            .game-stage-wrapper {
+                aspect-ratio: 3 / 4;
+                max-height: 62vh;
+            }
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        /* Stile bottoni Arcade con effetto 3D/bolla */
+        .arcade-btn {
+            font-family: 'Fredoka', sans-serif;
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            padding: 0.7rem 1.35rem;
+            border-radius: 1rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+            cursor: pointer;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .arcade-btn:hover {
+            filter: brightness(1.08);
+            transform: translateY(-2px);
+        }
+
+        .arcade-btn:active {
+            transform: translateY(2px) scale(0.97);
+        }
+
+        .btn-gold {
+            background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+            color: #1e1b4b;
+            box-shadow: 0 5px 0 #b45309, 0 8px 20px rgba(245, 158, 11, 0.35);
+            border-color: #fef08a;
+        }
+        .btn-gold:active {
+            box-shadow: 0 2px 0 #b45309, 0 4px 10px rgba(245, 158, 11, 0.25);
+        }
+
+        .btn-purple {
+            background: linear-gradient(180deg, #6366f1 0%, #4338ca 100%);
+            color: #ffffff;
+            box-shadow: 0 5px 0 #312e81, 0 8px 18px rgba(79, 70, 229, 0.35);
+        }
+        .btn-purple:active {
+            box-shadow: 0 2px 0 #312e81;
+        }
+
+        .btn-slate {
+            background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+            color: #f1f5f9;
+            box-shadow: 0 5px 0 #0f172a, 0 6px 14px rgba(0, 0, 0, 0.4);
+        }
+        .btn-slate:active {
+            box-shadow: 0 2px 0 #0f172a;
+        }
+
+        /* HUD Pill */
+        .hud-pill {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1.5px solid rgba(250, 204, 21, 0.25);
+            backdrop-filter: blur(8px);
+            border-radius: 1rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.35);
+        }
+
+        /* Animazione leggera per il titolo */
+        @keyframes glowPulse {
+            0%, 100% { text-shadow: 0 0 12px rgba(250, 204, 21, 0.55); }
+            50% { text-shadow: 0 0 24px rgba(250, 204, 21, 0.95); }
+        }
+        .title-glow {
+            animation: glowPulse 2.8s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="p-3 sm:p-6">
+
+    <!-- Contenitore Principale Centrato -->
+    <main class="w-full max-w-3xl flex flex-col items-center gap-4">
+
+        <!-- Intestazione Gioco -->
+        <header class="w-full flex flex-col sm:flex-row items-center justify-between gap-2 px-1">
+            <div class="text-center sm:text-left">
+                <h1 class="font-arcade text-2xl sm:text-3xl font-bold text-yellow-300 title-glow tracking-wide">
+                    🎆 CAPODANNO ARCADE
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-300">
+                    Raccogli i brindisi e i razzi, evita i petardi prima di Mezzanotte!
+                </p>
+            </div>
+            <!-- Record Personale -->
+            <div class="hud-pill px-4 py-1.5 flex items-center gap-2 text-xs sm:text-sm font-semibold">
+                <span class="text-yellow-400">🏆 Record:</span>
+                <span id="best-score" class="font-arcade text-base text-white tabular-nums">0</span>
+            </div>
+        </header>
+
+        <!-- Barra Statistiche (HUD) fuori dal canvas -->
+        <section class="w-full grid grid-cols-3 gap-2 sm:gap-4">
+            <!-- Punteggio e Combo -->
+            <div class="hud-pill px-3 py-2 sm:px-4 sm:py-2.5 flex flex-col items-center justify-center">
+                <span class="text-[10px] sm:text-xs uppercase tracking-wider text-slate-400 font-semibold">Punti</span>
+                <div class="flex items-baseline gap-1.5">
+                    <span id="hud-score" class="font-arcade text-xl sm:text-2xl font-bold text-yellow-300 tabular-nums">0</span>
+                    <span id="hud-combo" class="text-xs font-bold text-pink-400 hidden">x2</span>
+                </div>
+            </div>
+
+            <!-- Conto alla Rovescia verso Mezzanotte -->
+            <div class="hud-pill px-3 py-2 sm:px-4 sm:py-2.5 flex flex-col items-center justify-center border-amber-400/50">
+                <span class="text-[10px] sm:text-xs uppercase tracking-wider text-amber-300 font-semibold">Mezzanotte</span>
+                <span id="hud-timer" class="font-arcade text-xl sm:text-2xl font-bold text-white tabular-nums">00:60</span>
+            </div>
+
+            <!-- Vite -->
+            <div class="hud-pill px-3 py-2 sm:px-4 sm:py-2.5 flex flex-col items-center justify-center">
+                <span class="text-[10px] sm:text-xs uppercase tracking-wider text-slate-400 font-semibold">Vite</span>
+                <span id="hud-lives" class="text-lg sm:text-xl tracking-widest">❤️❤️❤️</span>
+            </div>
+        </section>
+
+        <!-- Area di Gioco (Canvas + Overlay Schermate) -->
+        <div class="game-stage-wrapper" id="stage-wrapper">
+            <canvas id="game-canvas"></canvas>
+
+            <!-- Overlay Menu Iniziale / Pausa / Fine Partita -->
+            <div id="game-overlay" class="absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-5 text-center transition-opacity duration-300">
+                <div id="overlay-icon" class="text-5xl sm:text-6xl mb-2">🥂🎆</div>
+                <h2 id="overlay-title" class="font-arcade text-3xl sm:text-4xl font-bold text-yellow-300 mb-2">
+                    Corsa alla Mezzanotte
+                </h2>
+                <p id="overlay-desc" class="text-slate-200 text-sm sm:text-base max-w-md mb-5 leading-relaxed">
+                    Muovi il <strong class="text-yellow-300">Secchiello d'Oro</strong> con il dito, il mouse o le frecce <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600 text-xs">◀</kbd> <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600 text-xs">▶</kbd>.
+                </p>
+
+                <!-- Legenda Oggetti -->
+                <div id="overlay-legend" class="grid grid-cols-2 gap-2.5 w-full max-w-sm mb-6 text-left text-xs sm:text-sm">
+                    <div class="bg-slate-900/80 border border-white/10 rounded-xl px-3 py-2 flex items-center gap-2">
+                        <span class="text-xl">🥂</span>
+                        <div><strong class="text-yellow-300">+10 pt</strong><br><span class="text-slate-400 text-xs">Brindisi</span></div>
+                    </div>
+                    <div class="bg-slate-900/80 border border-white/10 rounded-xl px-3 py-2 flex items-center gap-2">
+                        <span class="text-xl">🎆</span>
+                        <div><strong class="text-pink-300">+25 pt</strong><br><span class="text-slate-400 text-xs">Razzo Show</span></div>
+                    </div>
+                    <div class="bg-slate-900/80 border border-white/10 rounded-xl px-3 py-2 flex items-center gap-2">
+                        <span class="text-xl">🍀</span>
+                        <div><strong class="text-emerald-300">+50 & Fever</strong><br><span class="text-slate-400 text-xs">Fortuna x2</span></div>
+                    </div>
+                    <div class="bg-slate-900/80 border border-rose-500/30 rounded-xl px-3 py-2 flex items-center gap-2">
+                        <span class="text-xl">💣</span>
+                        <div><strong class="text-rose-400">-1 Vita</strong><br><span class="text-slate-400 text-xs">Evitalo!</span></div>
+                    </div>
+                </div>
+
+                <!-- Riepilogo Finale (nascosto all'inizio) -->
+                <div id="overlay-stats" class="hidden w-full max-w-xs bg-slate-900/90 border border-yellow-400/30 rounded-2xl p-4 mb-5">
+                    <div class="flex justify-between text-sm mb-1.5">
+                        <span class="text-slate-400">Punteggio Finale:</span>
+                        <span id="final-score" class="font-arcade font-bold text-yellow-300 text-lg">0</span>
+                    </div>
+                    <div class="flex justify-between text-sm mb-1.5">
+                        <span class="text-slate-400">Combo Massima:</span>
+                        <span id="final-combo" class="font-arcade font-bold text-pink-400">x1</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-slate-400">Oggetti Presi:</span>
+                        <span id="final-caught" class="font-arcade font-bold text-emerald-400">0</span>
+                    </div>
+                </div>
+
+                <button id="btn-overlay-play" class="arcade-btn btn-gold text-lg px-8 py-3">
+                    <span>▶</span> <span id="overlay-btn-text">INIZIA LA FESTA!</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Pulsanti di Controllo FUORI dal Canvas (Riga in basso centrata) -->
+        <section class="w-full flex flex-wrap items-center justify-center gap-3 mt-1">
+            <button id="btn-pause" class="arcade-btn btn-purple text-sm sm:text-base" disabled>
+                <span id="pause-icon">⏸️</span>
+                <span id="pause-label">Pausa</span>
+            </button>
+
+            <button id="btn-restart" class="arcade-btn btn-gold text-sm sm:text-base">
+                <span>🔄</span>
+                <span>Nuova Partita</span>
+            </button>
+
+            <button id="btn-audio" class="arcade-btn btn-slate text-sm sm:text-base">
+                <span id="audio-icon">🔊</span>
+                <span id="audio-label">Suoni: ON</span>
+            </button>
+        </section>
+
+        <!-- Suggerimento controlli mobile -->
+        <p class="text-xs text-slate-400 text-center">
+            Trascina il dito sullo schermo o usa le frecce tastiera (◀ ▶ / A D) per muoverti
+        </p>
+    </main>
+
+    <script>
+        /**
+         * =========================================================================
+         * CAPODANNO ARCADE - Corsa alla Mezzanotte
+         * Motore di gioco 2D su Canvas con:
+         * - Fisica fluida delta-time (indipendente dal refresh rate)
+         * - Controlli Mouse, Touch (drag diretto) e Tastiera (Frecce / A-D)
+         * - Effetti particellari, fuochi d'artificio, skyline e testi fluttuanti
+         * - Modalità Fever (punti x2), Combo e difficoltà crescente
+         * - Audio arcade sintetizzato con Tone.js
+         * =========================================================================
+         */
+
+        // --- ELEMENTI DOM ---
+        const wrapper = document.getElementById('stage-wrapper');
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+
+        const elScore = document.getElementById('hud-score');
+        const elCombo = document.getElementById('hud-combo');
+        const elTimer = document.getElementById('hud-timer');
+        const elLives = document.getElementById('hud-lives');
+        const elBest = document.getElementById('best-score');
+
+        const overlay = document.getElementById('game-overlay');
+        const overlayIcon = document.getElementById('overlay-icon');
+        const overlayTitle = document.getElementById('overlay-title');
+        const overlayDesc = document.getElementById('overlay-desc');
+        const overlayLegend = document.getElementById('overlay-legend');
+        const overlayStats = document.getElementById('overlay-stats');
+        const overlayBtnText = document.getElementById('overlay-btn-text');
+
+        const elFinalScore = document.getElementById('final-score');
+        const elFinalCombo = document.getElementById('final-combo');
+        const elFinalCaught = document.getElementById('final-caught');
+
+        const btnOverlayPlay = document.getElementById('btn-overlay-play');
+        const btnPause = document.getElementById('btn-pause');
+        const btnRestart = document.getElementById('btn-restart');
+        const btnAudio = document.getElementById('btn-audio');
+
+        // --- STATO DEL GIOCO ---
+        const BEST_SCORE_KEY = 'capodanno_arcade_best_v1';
+        const GAME_DURATION = 60; // Secondi prima della Mezzanotte
+
+        const game = {
+            status: 'menu', // 'menu' | 'playing' | 'paused' | 'won' | 'gameover'
+            width: 720,
+            height: 540,
+            score: 0,
+            bestScore: 0,
+            lives: 3,
+            maxLives: 3,
+            timeLeft: GAME_DURATION,
+            combo: 0,
+            maxCombo: 1,
+            caughtCount: 0,
+            feverTimer: 0,      // > 0 significa modalità Punti x2 attiva!
+            shakeTimer: 0,      // Screen shake quando si colpisce una bomba
+            spawnTimer: 0,
+            celebrationTimer: 0,
+            audioEnabled: true,
+            audioReady: false,
+            lastFrameTime: 0
+        };
+
+        // Giocatore: Secchiello / Calice Dorato
+        const player = {
+            x: 360,
+            y: 470,
+            width: 84,
+            height: 46,
+            speed: 520,
+            targetX: null, // Usato per mouse/touch
+            vx: 0
+        };
+
+        // Input tastiera
+        const keys = { left: false, right: false };
+
+        // Entità di gioco
+        const items = [];
+        const particles = [];
+        const floatingTexts = [];
+        const stars = [];
+        const buildings = [];
+
+        // --- AUDIO ARCADE CON TONE.JS ---
+        let catchSynth = null;
+        let boomSynth = null;
+        let fanfareSynth = null;
+
+        async function initAudio() {
+            if (game.audioReady) return;
+            try {
+                await Tone.start();
+
+                catchSynth = new Tone.Synth({
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.005, decay: 0.14, sustain: 0.05, release: 0.2 }
+                }).toDestination();
+                catchSynth.volume.value = -8;
+
+                const lowpass = new Tone.Filter(500, 'lowpass').toDestination();
+                boomSynth = new Tone.NoiseSynth({
+                    noise: { type: 'brown' },
+                    envelope: { attack: 0.005, decay: 0.35, sustain: 0 }
+                }).connect(lowpass);
+                boomSynth.volume.value = -6;
+
+                fanfareSynth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'sine' },
+                    envelope: { attack: 0.01, decay: 0.4, sustain: 0.1, release: 0.8 }
+                }).toDestination();
+                fanfareSynth.volume.value = -10;
+
+                game.audioReady = true;
+            } catch (e) {
+                console.warn('Audio non inizializzato:', e);
+            }
+        }
+
+        function playCatchSound(pitch = 'C5') {
+            if (!game.audioEnabled || !catchSynth) return;
+            try { catchSynth.triggerAttackRelease(pitch, '16n'); } catch (e) {}
+        }
+
+        function playBombSound() {
+            if (!game.audioEnabled || !boomSynth) return;
+            try { boomSynth.triggerAttackRelease('8n'); } catch (e) {}
+        }
+
+        function playFanfare(notes = ['C5', 'E5', 'G5', 'C6']) {
+            if (!game.audioEnabled || !fanfareSynth) return;
+            try {
+                const now = Tone.now();
+                notes.forEach((n, i) => fanfareSynth.triggerAttackRelease(n, '8n', now + i * 0.09));
+            } catch (e) {}
+        }
+
+        // --- RIDIMENSIONAMENTO RESPONSIVO DEL CANVAS ---
+        function resizeCanvas() {
+            const rect = wrapper.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            game.width = rect.width;
+            game.height = rect.height;
+
+            canvas.width = Math.floor(rect.width * dpr);
+            canvas.height = Math.floor(rect.height * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            // Adatta dimensioni e posizione del giocatore
+            player.width = Math.max(66, Math.min(92, game.width * 0.14));
+            player.height = Math.max(38, player.width * 0.54);
+            player.y = game.height - player.height - 22;
+            player.x = Math.max(player.width / 2, Math.min(game.width - player.width / 2, player.x));
+
+            generateBackground();
+        }
+
+        /**
+         * Genera stelle e skyline cittadina proporzionati alla finestra.
+         */
+        function generateBackground() {
+            stars.length = 0;
+            const starCount = Math.floor((game.width * game.height) / 5500);
+            for (let i = 0; i < starCount; i++) {
+                stars.push({
+                    x: Math.random() * game.width,
+                    y: Math.random() * game.height * 0.72,
+                    r: Math.random() * 1.6 + 0.4,
+                    alpha: Math.random(),
+                    speed: (Math.random() * 0.8 + 0.3) * (Math.random() < 0.5 ? 1 : -1)
+                });
+            }
+
+            buildings.length = 0;
+            let bx = 0;
+            while (bx < game.width) {
+                const bw = 28 + Math.random() * 44;
+                const bh = 35 + Math.random() * (game.height * 0.16);
+                const windows = [];
+                for (let wy = 10; wy < bh - 10; wy += 12) {
+                    for (let wx = 6; wx < bw - 8; wx += 10) {
+                        if (Math.random() > 0.45) {
+                            windows.push({ x: wx, y: wy, lit: Math.random() > 0.3 });
+                        }
+                    }
+                }
+                buildings.push({ x: bx, w: bw, h: bh, windows });
+                bx += bw - 2;
+            }
+        }
+
+        // --- EFFETTI VISIVI (PARTICELLE E TESTI FLUTTUANTI) ---
+        function spawnFireworkBurst(x, y, hue, count = 28) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 60 + Math.random() * 210;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    life: 1,
+                    decay: 0.9 + Math.random() * 0.8,
+                    size: 2 + Math.random() * 3,
+                    color: `hsl(${hue + (Math.random() * 34 - 17)}, 100%, 65%)`
+                });
+            }
+        }
+
+        function spawnFloatingText(x, y, text, color = '#fde047', size = 20) {
+            floatingTexts.push({
+                x,
+                y,
+                text,
+                color,
+                size,
+                life: 1,
+                vy: -65
+            });
+        }
+
+        // --- GENERAZIONE OGGETTI CHE CADONO ---
+        function spawnItem() {
+            const progress = 1 - game.timeLeft / GAME_DURATION; // 0 -> 1 man mano che si avvicina mezzanotte
+            const roll = Math.random();
+
+            // Probabilità bomba aumenta leggermente verso la fine (da 20% a 33%)
+            const bombChance = 0.20 + progress * 0.13;
+            let type;
+
+            if (roll < bombChance) {
+                type = 'bomb';
+            } else if (roll < bombChance + 0.09) {
+                type = 'clover'; // Raro: +50 pt & Fever Mode x2
+            } else if (roll < bombChance + 0.30) {
+                type = 'rocket'; // +25 pt & Fuoco d'artificio
+            } else {
+                type = 'champagne'; // +10 pt
+            }
+
+            const specs = {
+                champagne: { emoji: '🥂', radius: 22, points: 10, baseSpeed: 175, glow: '#fde047' },
+                rocket:    { emoji: '🎆', radius: 24, points: 25, baseSpeed: 225, glow: '#f472b6' },
+                clover:    { emoji: '🍀', radius: 23, points: 50, baseSpeed: 245, glow: '#34d399' },
+                bomb:      { emoji: '💣', radius: 22, points: 0,  baseSpeed: 205, glow: '#fb7185' }
+            };
+
+            const s = specs[type];
+            const margin = 32;
+            const speedMultiplier = 1 + progress * 0.65;
+
+            items.push({
+                type,
+                emoji: s.emoji,
+                x: margin + Math.random() * (game.width - margin * 2),
+                y: -30,
+                radius: s.radius,
+                points: s.points,
+                glow: s.glow,
+                vy: (s.baseSpeed + Math.random() * 55) * speedMultiplier,
+                vx: (Math.random() - 0.5) * (type === 'clover' ? 90 : 35),
+                rotation: (Math.random() - 0.5) * 0.4,
+                rotSpeed: (Math.random() - 0.5) * 2.2
+            });
+        }
+
+        // --- LOGICA DI AGGIORNAMENTO HUD ---
+        function updateHUD() {
+            elScore.textContent = game.score;
+
+            const multiplier = getMultiplier();
+            if (multiplier > 1 || game.feverTimer > 0) {
+                elCombo.classList.remove('hidden');
+                elCombo.textContent = game.feverTimer > 0 ? `FEVER x${multiplier * 2}` : `x${multiplier}`;
+                elCombo.className = game.feverTimer > 0
+                    ? 'text-xs font-bold text-emerald-400 animate-pulse'
+                    : 'text-xs font-bold text-pink-400';
+            } else {
+                elCombo.classList.add('hidden');
+            }
+
+            const secs = Math.ceil(Math.max(0, game.timeLeft));
+            elTimer.textContent = `00:${String(secs).padStart(2, '0')}`;
+            elTimer.classList.toggle('text-rose-400', secs <= 10 && game.status === 'playing');
+            elTimer.classList.toggle('text-white', !(secs <= 10 && game.status === 'playing'));
+
+            elLives.textContent = '❤️'.repeat(Math.max(0, game.lives)) + '🖤'.repeat(Math.max(0, game.maxLives - game.lives));
+            elBest.textContent = game.bestScore;
+        }
+
+        function getMultiplier() {
+            if (game.combo >= 15) return 4;
+            if (game.combo >= 8) return 3;
+            if (game.combo >= 4) return 2;
+            return 1;
+        }
+
+        function loadBestScore() {
+            try {
+                const saved = localStorage.getItem(BEST_SCORE_KEY);
+                if (saved) game.bestScore = parseInt(saved, 10) || 0;
+            } catch (e) {}
+            elBest.textContent = game.bestScore;
+        }
+
+        function saveBestScore() {
+            if (game.score > game.bestScore) {
+                game.bestScore = game.score;
+                try { localStorage.setItem(BEST_SCORE_KEY, String(game.bestScore)); } catch (e) {}
+            }
+        }
+
+        // --- CONTROLLO FLUSSO PARTITA ---
+        async function startGame() {
+            await initAudio();
+            game.status = 'playing';
+            game.score = 0;
+            game.lives = game.maxLives;
+            game.timeLeft = GAME_DURATION;
+            game.combo = 0;
+            game.maxCombo = 1;
+            game.caughtCount = 0;
+            game.feverTimer = 0;
+            game.shakeTimer = 0;
+            game.spawnTimer = 0.2;
+
+            items.length = 0;
+            particles.length = 0;
+            floatingTexts.length = 0;
+
+            player.x = game.width / 2;
+            player.targetX = null;
+
+            overlay.classList.add('opacity-0', 'pointer-events-none');
+            btnPause.disabled = false;
+            document.getElementById('pause-icon').textContent = '⏸️';
+            document.getElementById('pause-label').textContent = 'Pausa';
+
+            playFanfare(['C5', 'G5']);
+            updateHUD();
+        }
+
+        function togglePause() {
+            if (game.status === 'playing') {
+                game.status = 'paused';
+                document.getElementById('pause-icon').textContent = '▶️';
+                document.getElementById('pause-label').textContent = 'Riprendi';
+                showOverlay({
+                    icon: '⏸️',
+                    title: 'Gioco in Pausa',
+                    desc: 'Prendi fiato! La mezzanotte ti aspetta.',
+                    btnText: 'RIPRENDI',
+                    showLegend: false,
+                    showStats: false
+                });
+            } else if (game.status === 'paused') {
+                game.status = 'playing';
+                document.getElementById('pause-icon').textContent = '⏸️';
+                document.getElementById('pause-label').textContent = 'Pausa';
+                overlay.classList.add('opacity-0', 'pointer-events-none');
+            }
+        }
+
+        function endGame(won) {
+            game.status = won ? 'won' : 'gameover';
+            saveBestScore();
+            updateHUD();
+            btnPause.disabled = true;
+
+            elFinalScore.textContent = game.score;
+            elFinalCombo.textContent = `x${game.maxCombo}`;
+            elFinalCaught.textContent = game.caughtCount;
+
+            if (won) {
+                playFanfare(['C5', 'E5', 'G5', 'C6', 'E6']);
+                // Gran Finale di fuochi!
+                for (let i = 0; i < 6; i++) {
+                    setTimeout(() => {
+                        spawnFireworkBurst(
+                            game.width * (0.15 + Math.random() * 0.7),
+                            game.height * (0.15 + Math.random() * 0.45),
+                            Math.random() * 360,
+                            38
+                        );
+                    }, i * 260);
+                }
+                showOverlay({
+                    icon: '🥂🎆',
+                    title: 'BUON 2027!',
+                    desc: 'Hai raggiunto la Mezzanotte con stile! Che festa spettacolare!',
+                    btnText: 'GIOCA ANCORA',
+                    showLegend: false,
+                    showStats: true
+                });
+            } else {
+                playBombSound();
+                showOverlay({
+                    icon: '💥',
+                    title: 'Troppi Petardi!',
+                    desc: 'I petardi hanno rovinato il brindisi, ma puoi riprovarci subito!',
+                    btnText: 'RIPROVA',
+                    showLegend: false,
+                    showStats: true
+                });
+            }
+        }
+
+        function showOverlay({ icon, title, desc, btnText, showLegend, showStats }) {
+            overlayIcon.textContent = icon;
+            overlayTitle.textContent = title;
+            overlayDesc.textContent = desc;
+            overlayBtnText.textContent = btnText;
+            overlayLegend.classList.toggle('hidden', !showLegend);
+            overlayStats.classList.toggle('hidden', !showStats);
+            overlay.classList.remove('opacity-0', 'pointer-events-none');
+        }
+
+        // --- AGGIORNAMENTO FISICA (UPDATE) ---
+        function update(dt) {
+            // Stelle sempre animate
+            for (let i = 0; i < stars.length; i++) {
+                const s = stars[i];
+                s.alpha += s.speed * dt;
+                if (s.alpha > 1) { s.alpha = 1; s.speed *= -1; }
+                if (s.alpha < 0.2) { s.alpha = 0.2; s.speed *= -1; }
+            }
+
+            // Particelle e testi sempre aggiornati (anche nei menu/vittoria)
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.vy += 190 * dt; // gravità
+                p.vx *= 0.985;
+                p.life -= p.decay * dt;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y += ft.vy * dt;
+                ft.life -= 1.2 * dt;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            // Fuochi celebrativi periodici dopo la vittoria
+            if (game.status === 'won') {
+                game.celebrationTimer -= dt;
+                if (game.celebrationTimer <= 0) {
+                    spawnFireworkBurst(
+                        game.width * (0.15 + Math.random() * 0.7),
+                        game.height * (0.15 + Math.random() * 0.45),
+                        Math.random() * 360,
+                        30
+                    );
+                    game.celebrationTimer = 0.85;
+                }
+                return;
+            }
+
+            if (game.status !== 'playing') return;
+
+            // Timer conto alla rovescia
+            game.timeLeft -= dt;
+            if (game.timeLeft <= 0) {
+                game.timeLeft = 0;
+                endGame(true);
+                return;
+            }
+
+            if (game.feverTimer > 0) game.feverTimer = Math.max(0, game.feverTimer - dt);
+            if (game.shakeTimer > 0) game.shakeTimer = Math.max(0, game.shakeTimer - dt);
+
+            // Movimento giocatore (tastiera ha priorità se premuta, altrimenti punta a mouse/touch)
+            let moveDir = 0;
+            if (keys.left) moveDir -= 1;
+            if (keys.right) moveDir += 1;
+
+            if (moveDir !== 0) {
+                player.targetX = null;
+                player.x += moveDir * player.speed * dt;
+            } else if (player.targetX !== null) {
+                const diff = player.targetX - player.x;
+                player.x += diff * Math.min(1, dt * 22);
+            }
+
+            // Limiti laterali
+            const halfW = player.width / 2;
+            player.x = Math.max(halfW + 6, Math.min(game.width - halfW - 6, player.x));
+
+            // Spawn nuovi oggetti (sempre più frequenti verso mezzanotte)
+            game.spawnTimer -= dt;
+            if (game.spawnTimer <= 0) {
+                spawnItem();
+                const progress = 1 - game.timeLeft / GAME_DURATION;
+                const minInterval = Math.max(0.28, 0.72 - progress * 0.38);
+                game.spawnTimer = minInterval + Math.random() * 0.25;
+            }
+
+            // Aggiorna oggetti e controlla collisioni
+            for (let i = items.length - 1; i >= 0; i--) {
+                const it = items[i];
+                it.y += it.vy * dt;
+                it.x += it.vx * dt;
+                it.rotation += it.rotSpeed * dt;
+
+                // Rimbalzo morbido sui bordi
+                if (it.x < it.radius || it.x > game.width - it.radius) {
+                    it.vx *= -1;
+                    it.x = Math.max(it.radius, Math.min(game.width - it.radius, it.x));
+                }
+
+                // Controllo collisione con il Secchiello d'Oro
+                const hitX = Math.abs(it.x - player.x) < (player.width * 0.52 + it.radius * 0.65);
+                const hitY = Math.abs(it.y - (player.y + player.height * 0.35)) < (player.height * 0.55 + it.radius * 0.65);
+
+                if (hitX && hitY) {
+                    handleItemCatch(it);
+                    items.splice(i, 1);
+                    continue;
+                }
+
+                // Oggetto uscito dal basso
+                if (it.y > game.height + 40) {
+                    if (it.type !== 'bomb' && game.combo > 0) {
+                        game.combo = 0; // Perdi la combo se lasci cadere un oggetto buono
+                    }
+                    items.splice(i, 1);
+                }
+            }
+
+            updateHUD();
+        }
+
+        function handleItemCatch(it) {
+            if (it.type === 'bomb') {
+                game.lives -= 1;
+                game.combo = 0;
+                game.feverTimer = 0;
+                game.shakeTimer = 0.35;
+                playBombSound();
+                spawnFireworkBurst(it.x, it.y, 5, 24);
+                spawnFloatingText(it.x, it.y - 10, 'BOOM! -1 ❤️', '#fb7185', 22);
+
+                if (game.lives <= 0) {
+                    endGame(false);
+                }
+                return;
+            }
+
+            // Oggetto positivo raccolto!
+            game.combo += 1;
+            game.caughtCount += 1;
+            const mult = getMultiplier() * (game.feverTimer > 0 ? 2 : 1);
+            if (mult > game.maxCombo) game.maxCombo = mult;
+
+            const gained = it.points * mult;
+            game.score += gained;
+
+            if (it.type === 'champagne') {
+                playCatchSound('E5');
+                spawnFireworkBurst(it.x, it.y, 48, 14);
+                spawnFloatingText(it.x, it.y - 10, `+${gained}`, '#fde047', 20);
+            } else if (it.type === 'rocket') {
+                playCatchSound('A5');
+                // Esplosione fuoco spettacolare in alto nel cielo!
+                spawnFireworkBurst(it.x, Math.max(80, game.height * 0.25 + Math.random() * 90), Math.random() * 360, 36);
+                spawnFloatingText(it.x, it.y - 12, `+${gained} 🎆`, '#f472b6', 23);
+            } else if (it.type === 'clover') {
+                playFanfare(['G5', 'B5', 'D6']);
+                game.feverTimer = 5.5; // 5.5 secondi di punti raddoppiati!
+                if (game.lives < game.maxLives) {
+                    game.lives += 1;
+                    spawnFloatingText(it.x, it.y - 34, '+1 ❤️', '#4ade80', 18);
+                }
+                spawnFireworkBurst(it.x, it.y, 145, 30);
+                spawnFloatingText(it.x, it.y - 10, `FEVER x2! +${gained}`, '#34d399', 23);
+            }
+        }
+
+        // --- DISEGNO SU CANVAS (RENDER) ---
+        function draw() {
+            ctx.save();
+
+            // Effetto tremolio schermo su bomba
+            if (game.shakeTimer > 0) {
+                const mag = game.shakeTimer * 18;
+                ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+            }
+
+            // 1. Sfondo cielo notturno
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, game.height);
+            if (game.feverTimer > 0) {
+                skyGrad.addColorStop(0, '#1a103d');
+                skyGrad.addColorStop(1, '#2b1035');
+            } else {
+                skyGrad.addColorStop(0, '#050816');
+                skyGrad.addColorStop(1, '#111936');
+            }
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, game.width, game.height);
+
+            // 2. Stelle scintillanti
+            for (let i = 0; i < stars.length; i++) {
+                const s = stars[i];
+                ctx.fillStyle = `rgba(255, 250, 225, ${s.alpha * 0.85})`;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 3. Skyline della città in festa sul fondo
+            for (let i = 0; i < buildings.length; i++) {
+                const b = buildings[i];
+                const by = game.height - b.h;
+                ctx.fillStyle = '#090e23';
+                ctx.fillRect(b.x, by, b.w, b.h);
+
+                for (let j = 0; j < b.windows.length; j++) {
+                    const w = b.windows[j];
+                    ctx.fillStyle = w.lit ? 'rgba(253, 224, 71, 0.35)' : 'rgba(148, 163, 184, 0.08)';
+                    ctx.fillRect(b.x + w.x, by + w.y, 4, 6);
+                }
+            }
+
+            // 4. Banner Fever Mode se attivo
+            if (game.feverTimer > 0 && game.status === 'playing') {
+                ctx.save();
+                ctx.font = '700 14px Fredoka, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#34d399';
+                ctx.fillText(`✨ MODALITÀ FORTUNA x2 (${game.feverTimer.toFixed(1)}s) ✨`, game.width / 2, 26);
+                ctx.restore();
+            }
+
+            // 5. Particelle fuochi d'artificio
+            for (let i = 0; i < particles.length; i++) {
+                const p = particles[i];
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.fillStyle = p.color;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // 6. Oggetti che cadono
+            for (let i = 0; i < items.length; i++) {
+                const it = items[i];
+                ctx.save();
+                ctx.translate(it.x, it.y);
+                ctx.rotate(it.rotation);
+
+                // Alone luminoso attorno all'oggetto
+                ctx.shadowBlur = 18;
+                ctx.shadowColor = it.glow;
+                ctx.font = `${Math.round(it.radius * 1.75)}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(it.emoji, 0, 2);
+                ctx.restore();
+            }
+
+            // 7. Giocatore: Secchiello d'Oro da Champagne
+            drawPlayer();
+
+            // 8. Testi fluttuanti (+10, FEVER, BOOM)
+            for (let i = 0; i < floatingTexts.length; i++) {
+                const ft = floatingTexts[i];
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, ft.life);
+                ctx.font = `700 ${ft.size}px Fredoka, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillStyle = ft.color;
+                ctx.strokeStyle = 'rgba(0,0,0,0.65)';
+                ctx.lineWidth = 4;
+                ctx.strokeText(ft.text, ft.x, ft.y);
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            }
+
+            ctx.restore();
+        }
+
+        /**
+         * Disegna il secchiello dorato del giocatore con riflessi e ghiaccio brillante.
+         */
+        function drawPlayer() {
+            const x = player.x;
+            const y = player.y;
+            const w = player.width;
+            const h = player.height;
+
+            ctx.save();
+            ctx.translate(x, y);
+
+            // Alone magico se in Fever Mode
+            if (game.feverTimer > 0) {
+                ctx.shadowBlur = 24;
+                ctx.shadowColor = '#34d399';
+            } else {
+                ctx.shadowBlur = 14;
+                ctx.shadowColor = 'rgba(250, 204, 21, 0.45)';
+            }
+
+            // Corpo trapezoidale del secchiello d'oro
+            const grad = ctx.createLinearGradient(-w / 2, 0, w / 2, 0);
+            grad.addColorStop(0, '#b45309');
+            grad.addColorStop(0.25, '#fde047');
+            grad.addColorStop(0.55, '#fef9c3');
+            grad.addColorStop(0.85, '#f59e0b');
+            grad.addColorStop(1, '#92400e');
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(-w * 0.5, 4);
+            ctx.lineTo(w * 0.5, 4);
+            ctx.lineTo(w * 0.36, h);
+            ctx.lineTo(-w * 0.36, h);
+            ctx.closePath();
+            ctx.fill();
+
+            // Bordo superiore ellittico
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.ellipse(0, 4, w * 0.52, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Interno scuro con cubetti di ghiaccio stilizzati
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.ellipse(0, 4, w * 0.43, 4.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Stellina decorativa al centro del secchiello
+            ctx.shadowBlur = 0;
+            ctx.font = `${Math.round(h * 0.48)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('✨', 0, h * 0.55);
+
+            ctx.restore();
+        }
+
+        // --- GAME LOOP PRINCIPALE ---
+        function gameLoop(timestamp) {
+            if (!game.lastFrameTime) game.lastFrameTime = timestamp;
+            const dt = Math.min(0.05, (timestamp - game.lastFrameTime) / 1000);
+            game.lastFrameTime = timestamp;
+
+            update(dt);
+            draw();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- EVENT LISTENERS (MOUSE, TOUCH, TASTIERA, BOTTONI) ---
+        function getCanvasPointerX(clientX) {
+            const rect = canvas.getBoundingClientRect();
+            return clientX - rect.left;
+        }
+
+        function setupControls() {
+            window.addEventListener('resize', resizeCanvas);
+
+            // Tastiera
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+                if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+                if (e.key === ' ' && (game.status === 'playing' || game.status === 'paused')) {
+                    e.preventDefault();
+                    togglePause();
+                }
+            });
+
+            window.addEventListener('keyup', (e) => {
+                if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+                if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+            });
+
+            // Mouse sul canvas
+            canvas.addEventListener('mousemove', (e) => {
+                if (game.status !== 'playing') return;
+                player.targetX = getCanvasPointerX(e.clientX);
+            });
+
+            canvas.addEventListener('mousedown', (e) => {
+                if (game.status !== 'playing') return;
+                player.targetX = getCanvasPointerX(e.clientX);
+            });
+
+            // Touch diretto sul canvas (fluido su smartphone e tablet)
+            canvas.addEventListener('touchstart', (e) => {
+                if (game.status !== 'playing') return;
+                if (e.touches.length > 0) {
+                    player.targetX = getCanvasPointerX(e.touches[0].clientX);
+                }
+            }, { passive: true });
+
+            canvas.addEventListener('touchmove', (e) => {
+                if (game.status !== 'playing') return;
+                e.preventDefault();
+                if (e.touches.length > 0) {
+                    player.targetX = getCanvasPointerX(e.touches[0].clientX);
+                }
+            }, { passive: false });
+
+            // Pulsanti UI
+            btnOverlayPlay.addEventListener('click', () => {
+                if (game.status === 'paused') {
+                    togglePause();
+                } else {
+                    startGame();
+                }
+            });
+
+            btnPause.addEventListener('click', togglePause);
+            btnRestart.addEventListener('click', startGame);
+
+            btnAudio.addEventListener('click', async () => {
+                await initAudio();
+                game.audioEnabled = !game.audioEnabled;
+                document.getElementById('audio-icon').textContent = game.audioEnabled ? '🔊' : '🔇';
+                document.getElementById('audio-label').textContent = game.audioEnabled ? 'Suoni: ON' : 'Suoni: OFF';
+                if (game.audioEnabled) playCatchSound('G5');
+            });
+        }
+
+        // --- AVVIO SU WINDOW.ONLOAD ---
+        window.onload = function () {
+            loadBestScore();
+            resizeCanvas();
+            setupControls();
+            updateHUD();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
