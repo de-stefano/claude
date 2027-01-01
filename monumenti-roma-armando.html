@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sfida Monumenti di Roma e Vaticano</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            min-height: 100vh;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+        /* Contenitore Street View con aspect ratio responsivo */
+        .streetview-wrapper {
+            position: relative;
+            width: 100%;
+            height: 360px;
+            border-radius: 1rem;
+            overflow: hidden;
+            background-color: #0f172a;
+        }
+        @media (min-width: 768px) {
+            .streetview-wrapper {
+                height: 440px;
+            }
+        }
+        .streetview-wrapper iframe {
+            width: 100%;
+            height: 100%;
+            border: 0;
+            display: block;
+        }
+        /* Overlay protettivi per nascondere nomi, indirizzi e link di Google */
+        .shield-top-left {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 310px;
+            max-width: 78%;
+            height: 92px;
+            background: linear-gradient(135deg, #0f172a 75%, rgba(15, 23, 42, 0.92) 100%);
+            z-index: 20;
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            padding: 0 18px;
+            border-bottom-right-radius: 1.25rem;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+        }
+        .shield-bottom-left {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 130px;
+            height: 42px;
+            background: #0f172a;
+            z-index: 20;
+            pointer-events: auto;
+            border-top-right-radius: 0.75rem;
+        }
+        .shield-bottom-right {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 240px;
+            max-width: 65%;
+            height: 38px;
+            background: #0f172a;
+            z-index: 20;
+            pointer-events: auto;
+            border-top-left-radius: 0.75rem;
+        }
+    </style>
+</head>
+<body class="text-slate-100 antialiased p-3 sm:p-5 md:p-6">
+
+    <!-- Contenitore Principale -->
+    <div class="max-w-5xl mx-auto bg-white text-slate-900 rounded-3xl shadow-2xl overflow-hidden border border-slate-200/80">
+
+        <!-- Header -->
+        <header class="bg-gradient-to-r from-indigo-700 via-indigo-800 to-slate-900 text-white px-5 py-4 sm:px-8 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center text-amber-300">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">Sfida Monumenti</h1>
+                    <p class="text-indigo-200 text-xs sm:text-sm font-medium">Roma e Città del Vaticano • Tour 360°</p>
+                </div>
+            </div>
+
+            <!-- HUD durante la partita -->
+            <div id="game-hud" class="hidden flex flex-wrap items-center gap-2 sm:gap-3">
+                <div class="bg-white/15 backdrop-blur-sm px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5">
+                    <span class="text-indigo-200">Tappa:</span>
+                    <span id="hud-step">1 / 10</span>
+                </div>
+                <div class="bg-emerald-500/25 border border-emerald-400/40 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5">
+                    <span class="text-emerald-200">Punti:</span>
+                    <span id="hud-score">0</span>
+                </div>
+                <div id="timer-badge" class="bg-white text-indigo-800 px-3.5 py-1.5 rounded-xl text-sm sm:text-base font-extrabold shadow flex items-center gap-1.5 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <span id="hud-timer">02:00</span>
+                </div>
+                <button type="button" id="btn-exit-game"
+                    class="bg-rose-600 hover:bg-rose-500 text-white px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold shadow transition cursor-pointer">
+                    Esci
+                </button>
+            </div>
+        </header>
+
+        <!-- SCHERMATA 1: REGISTRAZIONE E IMPOSTAZIONI -->
+        <section id="screen-start" class="p-6 sm:p-10 animate-fade-in">
+            <div class="max-w-lg mx-auto">
+                <div class="text-center mb-7">
+                    <span class="inline-block px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold uppercase tracking-wider mb-3">Esplorazione 360°</span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2">Pronto per la sfida?</h2>
+                    <p class="text-slate-600 text-sm sm:text-base">Inserisci i tuoi dati per riconoscere i <strong>10 monumenti</strong> di Roma e del Vaticano.</p>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <label for="input-nome" class="block text-sm font-semibold text-slate-700 mb-1">Nome <span class="text-rose-500">*</span></label>
+                        <input type="text" id="input-nome" placeholder="Es. Marco"
+                            class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none transition font-medium">
+                    </div>
+
+                    <div>
+                        <label for="input-cognome" class="block text-sm font-semibold text-slate-700 mb-1">Cognome <span class="text-rose-500">*</span></label>
+                        <input type="text" id="input-cognome" placeholder="Es. Rossi"
+                            class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none transition font-medium">
+                    </div>
+
+                    <div>
+                        <label for="input-classe" class="block text-sm font-semibold text-slate-700 mb-1">Classe <span class="text-rose-500">*</span></label>
+                        <input type="text" id="input-classe" placeholder="Es. 3B"
+                            class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none transition font-medium">
+                    </div>
+
+                    <div>
+                        <label for="input-data" class="block text-sm font-semibold text-slate-700 mb-1">Data <span class="text-rose-500">*</span></label>
+                        <input type="date" id="input-data"
+                            class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none transition font-medium">
+                    </div>
+
+                    <!-- Sezione Timer ON / OFF con tempo personalizzabile -->
+                    <div class="pt-2">
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">Timer</label>
+                        <div class="grid grid-cols-2 gap-3 mb-3">
+                            <button type="button" id="btn-timer-on"
+                                class="py-2.5 px-4 rounded-xl font-bold text-sm border-2 transition cursor-pointer bg-indigo-600 text-white border-indigo-600 shadow-sm">
+                                ON
+                            </button>
+                            <button type="button" id="btn-timer-off"
+                                class="py-2.5 px-4 rounded-xl font-bold text-sm border-2 transition cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-50">
+                                OFF (Illimitato)
+                            </button>
+                        </div>
+
+                        <div id="custom-timer-box" class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-4">
+                            <p class="text-xs font-semibold text-indigo-800 mb-2">Scrivi il tempo che preferisci:</p>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label for="input-minutes" class="block text-xs font-bold text-slate-600 mb-1">Minuti</label>
+                                    <input type="number" id="input-minutes" min="0" max="120" value="2"
+                                        class="w-full px-3 py-2 rounded-lg border border-indigo-200 bg-white focus:border-indigo-500 outline-none font-bold text-slate-800">
+                                </div>
+                                <div>
+                                    <label for="input-seconds" class="block text-xs font-bold text-slate-600 mb-1">Secondi</label>
+                                    <input type="number" id="input-seconds" min="0" max="59" value="0"
+                                        class="w-full px-3 py-2 rounded-lg border border-indigo-200 bg-white focus:border-indigo-500 outline-none font-bold text-slate-800">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Messaggio di errore validazione -->
+                    <div id="form-error" class="hidden rounded-xl bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 text-sm font-semibold"></div>
+
+                    <!-- Pulsante Avvia -->
+                    <button type="button" id="btn-start"
+                        class="w-full mt-2 py-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 text-white font-extrabold text-base sm:text-lg shadow-lg shadow-indigo-200 transition transform active:scale-[0.99] cursor-pointer">
+                        Inizia il Gioco
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- SCHERMATA 2: GIOCO ATTIVO -->
+        <section id="screen-game" class="hidden p-4 sm:p-6 md:p-8 animate-fade-in">
+            <!-- Barra di avanzamento -->
+            <div class="w-full bg-slate-100 rounded-full h-2.5 mb-5 overflow-hidden">
+                <div id="progress-bar" class="bg-indigo-600 h-2.5 rounded-full transition-all duration-300" style="width: 10%;"></div>
+            </div>
+
+            <!-- Contenitore Street View 360° con Overlay protettivi -->
+            <div class="streetview-wrapper shadow-lg mb-5">
+                <iframe id="streetview-frame" src="about:blank" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+
+                <!-- Copertura nome località e indirizzo in alto a sinistra -->
+                <div class="shield-top-left">
+                    <div class="flex items-center gap-2.5 text-white">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-wider text-amber-300 leading-none">Dove ti trovi?</p>
+                            <p class="text-sm font-semibold text-slate-200 leading-tight mt-0.5">Esplora la vista a 360°</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Coperture link Google in basso -->
+                <div class="shield-bottom-left"></div>
+                <div class="shield-bottom-right"></div>
+            </div>
+
+            <!-- Feedback risposta -->
+            <div id="feedback-box" class="hidden mb-4 px-4 py-3 rounded-xl font-bold text-sm sm:text-base text-center transition"></div>
+
+            <!-- Titolo opzioni -->
+            <p class="text-center text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-500 mb-3">
+                Scegli il nome corretto tra i 10 monumenti:
+            </p>
+
+            <!-- Griglia con TUTTI e 10 i nomi dei monumenti -->
+            <div id="options-grid" class="grid grid-cols-2 md:grid-cols-5 gap-2.5 sm:gap-3"></div>
+
+            <!-- Pulsante Avanti manuale dopo la risposta -->
+            <div class="mt-5 flex justify-center">
+                <button type="button" id="btn-next"
+                    class="hidden px-7 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm sm:text-base shadow-md transition cursor-pointer">
+                    Avanti →
+                </button>
+            </div>
+        </section>
+
+        <!-- SCHERMATA 3: REPORT FINALE -->
+        <section id="screen-end" class="hidden p-6 sm:p-10 animate-fade-in">
+            <div class="max-w-3xl mx-auto text-center">
+                <div class="mx-auto w-16 h-16 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center mb-4">
+                    <svg class="w-9 h-9" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+
+                <h2 id="end-title" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2">Sfida Completata!</h2>
+                <p id="end-subtitle" class="text-slate-600 text-sm sm:text-base mb-4">Ecco il riepilogo completo della tua prova.</p>
+                <div id="res-judgment-box" class="mb-6 inline-block px-6 py-3 rounded-2xl border-2 text-base sm:text-lg font-extrabold shadow-sm"></div>
+
+                <!-- Schede Riepilogo -->
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 mb-4 text-left">
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                        <p class="text-xs font-bold text-slate-500 uppercase">Studente</p>
+                        <p id="res-student" class="text-sm sm:text-base font-extrabold text-slate-900 mt-1 truncate">-</p>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                        <p class="text-xs font-bold text-slate-500 uppercase">Classe</p>
+                        <p id="res-class" class="text-sm sm:text-base font-extrabold text-slate-900 mt-1">-</p>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                        <p class="text-xs font-bold text-slate-500 uppercase">Giorno</p>
+                        <p id="res-date" class="text-sm sm:text-base font-extrabold text-slate-900 mt-1">-</p>
+                    </div>
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
+                        <p class="text-xs font-bold text-emerald-700 uppercase">Punteggio finale</p>
+                        <p id="res-score" class="text-lg sm:text-xl font-extrabold text-emerald-700 mt-0.5">0 / 10</p>
+                    </div>
+                    <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4">
+                        <p class="text-xs font-bold text-indigo-700 uppercase">% Risposte corrette</p>
+                        <p id="res-percent" class="text-lg sm:text-xl font-extrabold text-indigo-700 mt-0.5">0%</p>
+                    </div>
+                    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4">
+                        <p class="text-xs font-bold text-amber-800 uppercase">Tempo impiegato</p>
+                        <p id="res-time" class="text-lg sm:text-xl font-extrabold text-amber-700 mt-0.5">00:00</p>
+                    </div>
+                </div>
+
+                <p id="res-remaining-note" class="text-xs font-semibold text-slate-500 mb-6"></p>
+
+                <!-- Pulsanti Azione Finale -->
+                <div class="flex flex-col sm:flex-row gap-3 justify-center mb-8">
+                    <button type="button" id="btn-save"
+                        class="px-7 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-emerald-200 transition cursor-pointer flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                        Salva il progetto
+                    </button>
+                    <button type="button" id="btn-restart"
+                        class="px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm sm:text-base shadow-md transition cursor-pointer">
+                        Rientra nella prima slide
+                    </button>
+                    <button type="button" id="btn-exit-end"
+                        class="px-6 py-3.5 rounded-2xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-sm sm:text-base transition cursor-pointer">
+                        Esci
+                    </button>
+                </div>
+
+                <!-- Tabella dettaglio risposte -->
+                <div class="text-left bg-slate-50 border border-slate-200 rounded-2xl overflow-hidden">
+                    <div class="px-5 py-3 bg-slate-100 border-b border-slate-200 font-bold text-sm text-slate-700">
+                        Dettaglio risposte
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                                <tr>
+                                    <th class="px-4 py-2.5 text-left">#</th>
+                                    <th class="px-4 py-2.5 text-left">Monumento</th>
+                                    <th class="px-4 py-2.5 text-left">Tua risposta</th>
+                                    <th class="px-4 py-2.5 text-center">Esito</th>
+                                </tr>
+                            </thead>
+                            <tbody id="res-table-body" class="divide-y divide-slate-200 bg-white"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Finestra Modale Obbligo di Salvataggio (al clic su Esci) -->
+    <div id="exit-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+        <div class="bg-white text-slate-900 rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200 text-center animate-fade-in">
+            <div class="mx-auto w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mb-4">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.65 18h16.7a1 1 0 00.86-1.5l-7.5-13a1 1 0 00-1.72 0z"></path>
+                </svg>
+            </div>
+            <h3 class="text-xl font-extrabold text-slate-900 mb-2">Obbligo di Salvataggio</h3>
+            <p id="exit-modal-message" class="text-slate-600 text-sm sm:text-base font-medium leading-relaxed mb-6">
+                Anche se ti sei stufato, sei obbligato a salvare il progetto prima di uscire. Vai al report per vedere punteggio finale, giorno, tempo impiegato e percentuale di risposte corrette.
+            </p>
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button type="button" id="btn-exit-cancel"
+                    class="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm sm:text-base transition cursor-pointer">
+                    Annulla
+                </button>
+                <button type="button" id="btn-exit-confirm"
+                    class="w-full sm:w-auto px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg transition cursor-pointer">
+                    Vai al report
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            // Dati dei 10 monumenti con gli embed exact di Google Street View
+            const MONUMENTS_DATA = [
+                {
+                    id: 1,
+                    name: "Piazza San Pietro",
+                    src: "https://www.google.com/maps/embed?pb=!4v1797253034269!6m8!1m7!1sCAoSFkNJSE0wb2dLRUlDQWdJRDRpNExQWFE.!2m2!1d41.90219392885729!2d12.45701521129514!3f275.75636223148075!4f7.3977040207732045!5f0.7820865974627469"
+                },
+                {
+                    id: 2,
+                    name: "Basilica di San Pietro",
+                    src: "https://www.google.com/maps/embed?pb=!4v1797253237921!6m8!1m7!1sCAoSFkNJSE0wb2dLRUlDQWdJRDRuTS13UVE.!2m2!1d41.90218301344007!2d12.45395812564568!3f279.7287243550044!4f5.663770854659745!5f0.7820865974627469"
+                },
+                {
+                    id: 3,
+                    name: "Musei Vaticani",
+                    src: "https://www.google.com/maps/embed?pb=!4v1797253346581!6m8!1m7!1sCAoSF0NJSE0wb2dLRUlDQWdJQ010dVBMbmdF!2m2!1d41.90648782316923!2d12.45364130399818!3f20.943188599905778!4f11.856969207467515!5f0.7820865974627469"
+                },
+                {
+                    id: 4,
+                    name: "Cappella Sistina",
+                    src: "https://www.google.com/maps/embed?pb=!4v1797253493654!6m8!1m7!1sCAoSF0NJSE0wb2dLRUlDQWdJRDR3WjNUZ2dF!2m2!1d41.90296783278153!2d12.45452266867373!3f99.89677563443256!4f12.80505800976536!5f0.498143978392645"
+                },
+                {
+                    id: 5,
+                    name: "Colosseo",
+                    src: "https://www.google.com/maps/embed?pb=!4v1797253669610!6m8!1m7!1scbyEwJTE9CoJy_bcSrQymQ!2m2!1d41.89047917177353!2d12.4919269565542!3f142.46065907039193!4f-2.7922862631974112!5f0.7820865974627469"
+                },
+                {
+                    id: 6,
+                    name: "Pantheon",
+                    src: "https://www.google.com/maps/embed?pb=!4v1797253860636!6m8!1m7!1srDjCKWE1W870p4REQJn3FQ!2m2!1d41.89915216800559!2d12.47681412505073!3f175.05118647354445!4f22.436010105355038!5f0.7820865974627469"
+                },
+                {
+                    id: 7,
+                    name: "Castel Sant'Angelo",
+                    src: "https://www.google.com/maps/embed?pb=!4v1797253956096!6m8!1m7!1sy6mOqFVYu7zFGFP3n5wyYQ!2m2!1d41.90247191562107!2d12.46603728185535!3f245.93196098225673!4f11.2361494157917!5f0.7820865974627469"
+                },
+                {
+                    id: 8,
+                    name: "Foro Romano",
+                    src: "https://www.google.com/maps/embed?pb=!4v1797513959127!6m8!1m7!1sCAoSFkNJSE0wb2dLRUlDQWdJRHFoYjJJS0E.!2m2!1d41.8915987900479!2d12.48583330314643!3f276.52029505574706!4f-25.029252706516488!5f0.7820865974627469"
+                },
+                {
+                    id: 9,
+                    name: "Piazza Navona",
+                    src: "https://www.google.com/maps/embed?pb=!4v1797514054459!6m8!1m7!1sXv_Edl0BdzgX8IPWlli3_Q!2m2!1d41.8991167702768!2d12.47311899243777!3f210.56827172854616!4f-8.146031233152243!5f0.7820865974627469"
+                },
+                {
+                    id: 10,
+                    name: "Fontana di Trevi",
+                    src: "https://www.google.com/maps/embed?pb=!4v1797514207000!6m8!1m7!1sSKtTBJCtsSr9lbORvnUCDA!2m2!1d41.90076022998766!2d12.48331851810705!3f344.24978654764334!4f-0.17794232686219402!5f0.7820865974627469"
+                }
+            ];
+
+            const DEFAULT_TIME_SECONDS = 120;
+
+            // Riferimenti DOM
+            const screenStart = document.getElementById("screen-start");
+            const screenGame = document.getElementById("screen-game");
+            const screenEnd = document.getElementById("screen-end");
+            const gameHud = document.getElementById("game-hud");
+
+            const inputNome = document.getElementById("input-nome");
+            const inputCognome = document.getElementById("input-cognome");
+            const inputClasse = document.getElementById("input-classe");
+            const inputData = document.getElementById("input-data");
+            const btnTimerOn = document.getElementById("btn-timer-on");
+            const btnTimerOff = document.getElementById("btn-timer-off");
+            const customTimerBox = document.getElementById("custom-timer-box");
+            const inputMinutes = document.getElementById("input-minutes");
+            const inputSeconds = document.getElementById("input-seconds");
+            const formError = document.getElementById("form-error");
+            const btnStart = document.getElementById("btn-start");
+
+            const hudStep = document.getElementById("hud-step");
+            const hudScore = document.getElementById("hud-score");
+            const hudTimer = document.getElementById("hud-timer");
+            const timerBadge = document.getElementById("timer-badge");
+            const progressBar = document.getElementById("progress-bar");
+            const streetviewFrame = document.getElementById("streetview-frame");
+            const feedbackBox = document.getElementById("feedback-box");
+            const optionsGrid = document.getElementById("options-grid");
+            const btnNext = document.getElementById("btn-next");
+
+            const endTitle = document.getElementById("end-title");
+            const endSubtitle = document.getElementById("end-subtitle");
+            const resStudent = document.getElementById("res-student");
+            const resClass = document.getElementById("res-class");
+            const resDate = document.getElementById("res-date");
+            const resScore = document.getElementById("res-score");
+            const resPercent = document.getElementById("res-percent");
+            const resTime = document.getElementById("res-time");
+            const resJudgmentBox = document.getElementById("res-judgment-box");
+            const resRemainingNote = document.getElementById("res-remaining-note");
+            const resTableBody = document.getElementById("res-table-body");
+            const btnSave = document.getElementById("btn-save");
+            const btnRestart = document.getElementById("btn-restart");
+            const exitModal = document.getElementById("exit-modal");
+            const exitModalMessage = document.getElementById("exit-modal-message");
+            const btnExitGame = document.getElementById("btn-exit-game");
+            const btnExitEnd = document.getElementById("btn-exit-end");
+            const btnExitCancel = document.getElementById("btn-exit-cancel");
+            const btnExitConfirm = document.getElementById("btn-exit-confirm");
+
+            // Stato del gioco
+            const state = {
+                nome: "",
+                cognome: "",
+                classe: "",
+                data: "",
+                timerEnabled: true,
+                totalTimeSeconds: DEFAULT_TIME_SECONDS,
+                timeRemaining: DEFAULT_TIME_SECONDS,
+                timerInterval: null,
+                questionsOrder: [],
+                currentIndex: 0,
+                score: 0,
+                isAnsweringLocked: false,
+                advanceTimeout: null,
+                gameActive: false,
+                hasSavedReport: false,
+                history: []
+            };
+
+            // Utility: mescola array (Fisher-Yates)
+            function shuffleArray(arr) {
+                const copy = arr.slice();
+                for (let i = copy.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [copy[i], copy[j]] = [copy[j], copy[i]];
+                }
+                return copy;
+            }
+
+            // Utility: formatta secondi in MM:SS
+            function formatTime(totalSeconds) {
+                const sec = Math.max(0, Math.floor(totalSeconds));
+                const m = Math.floor(sec / 60);
+                const s = sec % 60;
+                return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+            }
+
+            function escapeHtml(text) {
+                return String(text).replace(/[&<>"']/g, function (c) {
+                    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+                });
+            }
+
+            // Messaggio di giudizio in base al punteggio
+            function getScoreJudgment(score) {
+                if (score >= 8) {
+                    return {
+                        text: "quante volte sei stato a Roma?",
+                        classes: "bg-emerald-50 border-emerald-400 text-emerald-800",
+                        style: "background:#ecfdf5;border:2px solid #34d399;color:#065f46;"
+                    };
+                } else if (score > 3) {
+                    return {
+                        text: "non male bene",
+                        classes: "bg-indigo-50 border-indigo-400 text-indigo-800",
+                        style: "background:#eef2ff;border:2px solid #818cf8;color:#3730a3;"
+                    };
+                } else {
+                    return {
+                        text: "sei un pesce 🐟",
+                        classes: "bg-amber-50 border-amber-400 text-amber-800",
+                        style: "background:#fffbeb;border:2px solid #fbbf24;color:#92400e;"
+                    };
+                }
+            }
+
+            // Gestione pulsanti Timer ON / OFF
+            btnTimerOn.addEventListener("click", () => {
+                state.timerEnabled = true;
+                btnTimerOn.className = "py-2.5 px-4 rounded-xl font-bold text-sm border-2 transition cursor-pointer bg-indigo-600 text-white border-indigo-600 shadow-sm";
+                btnTimerOff.className = "py-2.5 px-4 rounded-xl font-bold text-sm border-2 transition cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-50";
+                customTimerBox.classList.remove("hidden");
+            });
+
+            btnTimerOff.addEventListener("click", () => {
+                state.timerEnabled = false;
+                btnTimerOff.className = "py-2.5 px-4 rounded-xl font-bold text-sm border-2 transition cursor-pointer bg-indigo-600 text-white border-indigo-600 shadow-sm";
+                btnTimerOn.className = "py-2.5 px-4 rounded-xl font-bold text-sm border-2 transition cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-50";
+                customTimerBox.classList.add("hidden");
+            });
+
+            // Mostra errore inline
+            function showFormError(msg) {
+                formError.textContent = msg;
+                formError.classList.remove("hidden");
+            }
+
+            // Avvio del gioco
+            btnStart.addEventListener("click", () => {
+                const nome = inputNome.value.trim();
+                const cognome = inputCognome.value.trim();
+                const classe = inputClasse.value.trim();
+                const dataRaw = inputData.value.trim();
+
+                if (!nome || !cognome || !classe || !dataRaw) {
+                    showFormError("Compila Nome, Cognome, Classe e Data prima di iniziare.");
+                    return;
+                }
+
+                const [yyyy, mm, dd] = dataRaw.split("-");
+                const formattedData = (yyyy && mm && dd) ? `${dd}/${mm}/${yyyy}` : dataRaw;
+
+                let customTotal = DEFAULT_TIME_SECONDS;
+                if (state.timerEnabled) {
+                    const mins = parseInt(inputMinutes.value, 10) || 0;
+                    const secs = parseInt(inputSeconds.value, 10) || 0;
+                    customTotal = mins * 60 + secs;
+                    if (customTotal <= 0) {
+                        showFormError("Inserisci un tempo maggiore di 0 secondi oppure imposta il Timer su OFF.");
+                        return;
+                    }
+                }
+
+                formError.classList.add("hidden");
+
+                state.nome = nome;
+                state.cognome = cognome;
+                state.classe = classe;
+                state.data = formattedData;
+                state.totalTimeSeconds = customTotal;
+                state.timeRemaining = customTotal;
+                state.questionsOrder = shuffleArray(MONUMENTS_DATA);
+                state.currentIndex = 0;
+                state.score = 0;
+                state.isAnsweringLocked = false;
+                state.gameActive = true;
+                state.hasSavedReport = false;
+                state.history = [];
+
+                screenStart.classList.add("hidden");
+                screenEnd.classList.add("hidden");
+                screenGame.classList.remove("hidden");
+                gameHud.classList.remove("hidden");
+
+                hudScore.textContent = "0";
+                startTimer();
+                loadCurrentQuestion();
+            });
+
+            // Timer
+            function startTimer() {
+                if (state.timerInterval) {
+                    clearInterval(state.timerInterval);
+                    state.timerInterval = null;
+                }
+
+                timerBadge.className = "bg-white text-indigo-800 px-3.5 py-1.5 rounded-xl text-sm sm:text-base font-extrabold shadow flex items-center gap-1.5 transition-colors";
+
+                if (!state.timerEnabled) {
+                    hudTimer.textContent = "OFF";
+                    return;
+                }
+
+                hudTimer.textContent = formatTime(state.timeRemaining);
+                state.timerInterval = setInterval(() => {
+                    state.timeRemaining -= 1;
+                    hudTimer.textContent = formatTime(state.timeRemaining);
+
+                    if (state.timeRemaining <= 20 && state.timeRemaining > 0) {
+                        timerBadge.className = "bg-rose-600 text-white px-3.5 py-1.5 rounded-xl text-sm sm:text-base font-extrabold shadow flex items-center gap-1.5 animate-pulse";
+                    }
+
+                    if (state.timeRemaining <= 0) {
+                        clearInterval(state.timerInterval);
+                        state.timerInterval = null;
+                        finishGame(true, false);
+                    }
+                }, 1000);
+            }
+
+            // Carica la tappa corrente con tutte e 10 le scritte sotto
+            function loadCurrentQuestion() {
+                if (state.advanceTimeout) {
+                    clearTimeout(state.advanceTimeout);
+                    state.advanceTimeout = null;
+                }
+
+                state.isAnsweringLocked = false;
+                feedbackBox.classList.add("hidden");
+                btnNext.classList.add("hidden");
+
+                const current = state.questionsOrder[state.currentIndex];
+                const total = state.questionsOrder.length;
+
+                hudStep.textContent = `${state.currentIndex + 1} / ${total}`;
+                progressBar.style.width = `${((state.currentIndex + 1) / total) * 100}%`;
+
+                streetviewFrame.src = current.src;
+
+                // Mostra tutti e 10 i nomi in ordine casuale
+                const allOptions = shuffleArray(MONUMENTS_DATA);
+                optionsGrid.innerHTML = "";
+
+                allOptions.forEach((opt) => {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.textContent = opt.name;
+                    btn.dataset.id = String(opt.id);
+                    btn.className = "px-2.5 py-3 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-500 hover:bg-indigo-50 text-slate-800 font-bold text-xs sm:text-sm leading-tight transition shadow-sm cursor-pointer";
+                    btn.addEventListener("click", () => handleAnswer(opt, btn));
+                    optionsGrid.appendChild(btn);
+                });
+            }
+
+            // Gestione risposta
+            function handleAnswer(selectedOpt, clickedBtn) {
+                if (state.isAnsweringLocked) return;
+                state.isAnsweringLocked = true;
+
+                const current = state.questionsOrder[state.currentIndex];
+                const isCorrect = selectedOpt.id === current.id;
+
+                if (isCorrect) {
+                    state.score += 1;
+                    hudScore.textContent = String(state.score);
+                    feedbackBox.textContent = `Corretto! Era proprio ${current.name}.`;
+                    feedbackBox.className = "mb-4 px-4 py-3 rounded-xl font-bold text-sm sm:text-base text-center bg-emerald-50 border border-emerald-300 text-emerald-800";
+                } else {
+                    feedbackBox.textContent = `Sbagliato! La risposta corretta era: ${current.name}.`;
+                    feedbackBox.className = "mb-4 px-4 py-3 rounded-xl font-bold text-sm sm:text-base text-center bg-rose-50 border border-rose-300 text-rose-800";
+                }
+                feedbackBox.classList.remove("hidden");
+
+                state.history.push({
+                    step: state.currentIndex + 1,
+                    correctName: current.name,
+                    givenName: selectedOpt.name,
+                    isCorrect
+                });
+
+                // Evidenzia pulsanti
+                const buttons = optionsGrid.querySelectorAll("button");
+                buttons.forEach((b) => {
+                    b.disabled = true;
+                    b.classList.remove("hover:border-indigo-500", "hover:bg-indigo-50", "cursor-pointer");
+                    if (Number(b.dataset.id) === current.id) {
+                        b.className = "px-2.5 py-3 rounded-xl border-2 border-emerald-500 bg-emerald-100 text-emerald-900 font-extrabold text-xs sm:text-sm leading-tight";
+                    } else if (b === clickedBtn && !isCorrect) {
+                        b.className = "px-2.5 py-3 rounded-xl border-2 border-rose-500 bg-rose-100 text-rose-900 font-extrabold text-xs sm:text-sm leading-tight";
+                    } else {
+                        b.className = "px-2.5 py-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-400 font-semibold text-xs sm:text-sm leading-tight opacity-70";
+                    }
+                });
+
+                btnNext.classList.remove("hidden");
+                state.advanceTimeout = setTimeout(goNext, 1800);
+            }
+
+            function goNext() {
+                if (state.advanceTimeout) {
+                    clearTimeout(state.advanceTimeout);
+                    state.advanceTimeout = null;
+                }
+                if (state.currentIndex + 1 < state.questionsOrder.length) {
+                    state.currentIndex += 1;
+                    loadCurrentQuestion();
+                } else {
+                    finishGame(false, false);
+                }
+            }
+
+            btnNext.addEventListener("click", goNext);
+
+            // Schermata finale e report
+            function finishGame(timeOut, exitedEarly) {
+                if (state.timerInterval) {
+                    clearInterval(state.timerInterval);
+                    state.timerInterval = null;
+                }
+                if (state.advanceTimeout) {
+                    clearTimeout(state.advanceTimeout);
+                    state.advanceTimeout = null;
+                }
+
+                // Completa eventuali tappe non risposte
+                for (let i = state.history.length; i < state.questionsOrder.length; i++) {
+                    state.history.push({
+                        step: i + 1,
+                        correctName: state.questionsOrder[i].name,
+                        givenName: exitedEarly ? "Non risposta (uscita anticipata)" : "Tempo scaduto",
+                        isCorrect: false
+                    });
+                }
+
+                const elapsed = state.totalTimeSeconds - Math.max(0, state.timeRemaining);
+                const totalQuestions = state.questionsOrder.length || MONUMENTS_DATA.length;
+                const percent = Math.round((state.score / totalQuestions) * 100);
+                const todayFormatted = state.data || new Date().toLocaleDateString("it-IT", {
+                    day: "2-digit",
+                    month: "2-digit",
+                    year: "numeric"
+                });
+
+                streetviewFrame.src = "about:blank";
+                screenGame.classList.add("hidden");
+                gameHud.classList.add("hidden");
+                screenEnd.classList.remove("hidden");
+
+                if (exitedEarly) {
+                    endTitle.textContent = "Report Finale (Uscita Anticipata)";
+                    endSubtitle.textContent = "Prima di uscire devi salvare il report cliccando sul pulsante 'Salva il progetto'.";
+                } else if (timeOut) {
+                    endTitle.textContent = "Tempo Scaduto!";
+                    endSubtitle.textContent = `Il tempo impostato (${formatTime(state.totalTimeSeconds)}) è terminato. Ecco il riepilogo.`;
+                } else {
+                    endTitle.textContent = "Sfida Completata!";
+                    endSubtitle.textContent = "Hai completato tutte e 10 le tappe panoramiche di Roma e Vaticano.";
+                }
+
+                resStudent.textContent = `${state.nome} ${state.cognome}`;
+                resClass.textContent = state.classe;
+                resDate.textContent = todayFormatted;
+                resScore.textContent = `${state.score} / ${totalQuestions}`;
+                resPercent.textContent = `${percent}%`;
+
+                const judgment = getScoreJudgment(state.score);
+                resJudgmentBox.textContent = judgment.text;
+                resJudgmentBox.className = `mb-6 inline-block px-6 py-3 rounded-2xl border-2 text-base sm:text-lg font-extrabold shadow-sm ${judgment.classes}`;
+
+                if (state.timerEnabled) {
+                    resTime.textContent = formatTime(elapsed);
+                    resRemainingNote.textContent = `Timer: ON • Impostato: ${formatTime(state.totalTimeSeconds)} • Rimasto: ${formatTime(state.timeRemaining)}`;
+                } else {
+                    resTime.textContent = "Illimitato";
+                    resRemainingNote.textContent = "Timer: OFF (Tempo illimitato)";
+                }
+
+                resTableBody.innerHTML = "";
+                state.history.forEach((item) => {
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `
+                        <td class="px-4 py-2.5 font-bold text-slate-500">${item.step}</td>
+                        <td class="px-4 py-2.5 font-semibold text-slate-800">${escapeHtml(item.correctName)}</td>
+                        <td class="px-4 py-2.5 text-slate-600">${escapeHtml(item.givenName)}</td>
+                        <td class="px-4 py-2.5 text-center font-bold ${item.isCorrect ? "text-emerald-600" : "text-rose-600"}">
+                            ${item.isCorrect ? "✓" : "✗"}
+                        </td>
+                    `;
+                    resTableBody.appendChild(tr);
+                });
+            }
+
+            // Modale di uscita con obbligo di salvataggio
+            function openExitModal() {
+                const displayName = state.nome || "utente";
+                exitModalMessage.textContent = `${displayName}, anche se ti sei stufato, sei obbligato a salvare il progetto prima di uscire! Vai al report per visualizzare e salvare punteggio finale, giorno, tempo impiegato e percentuale di risposte corrette.`;
+                exitModal.classList.remove("hidden");
+            }
+
+            function closeExitModal() {
+                exitModal.classList.add("hidden");
+            }
+
+            function goToReportFromExit() {
+                closeExitModal();
+                if (!screenEnd.classList.contains("hidden")) {
+                    btnSave.scrollIntoView({ behavior: "smooth", block: "center" });
+                    return;
+                }
+                finishGame(false, true);
+            }
+
+            // Avviso nativo del browser se si chiude la scheda con la X
+            window.addEventListener("beforeunload", (e) => {
+                if (state.gameActive && !state.hasSavedReport) {
+                    const msg = "Sei obbligato a salvare e stampare il report prima di chiudere la scheda!";
+                    e.preventDefault();
+                    e.returnValue = msg;
+                    return msg;
+                }
+            });
+
+            btnExitGame.addEventListener("click", openExitModal);
+            btnExitEnd.addEventListener("click", openExitModal);
+            btnExitCancel.addEventListener("click", closeExitModal);
+            btnExitConfirm.addEventListener("click", goToReportFromExit);
+
+            // Torna alla prima slide (schermata iniziale)
+            btnRestart.addEventListener("click", () => {
+                if (state.timerInterval) {
+                    clearInterval(state.timerInterval);
+                    state.timerInterval = null;
+                }
+                if (state.advanceTimeout) {
+                    clearTimeout(state.advanceTimeout);
+                    state.advanceTimeout = null;
+                }
+                state.gameActive = false;
+                streetviewFrame.src = "about:blank";
+                screenEnd.classList.add("hidden");
+                screenGame.classList.add("hidden");
+                gameHud.classList.add("hidden");
+                screenStart.classList.remove("hidden");
+                window.scrollTo({ top: 0, behavior: "smooth" });
+            });
+
+            // Salva il report finale in un file HTML scaricabile
+            btnSave.addEventListener("click", () => {
+                const elapsed = state.totalTimeSeconds - Math.max(0, state.timeRemaining);
+                const nowObj = new Date();
+                const todayFormatted = state.data || nowObj.toLocaleDateString("it-IT", {
+                    day: "2-digit",
+                    month: "2-digit",
+                    year: "numeric"
+                });
+                const now = nowObj.toLocaleString("it-IT");
+                const totalQuestions = state.questionsOrder.length || MONUMENTS_DATA.length;
+                const percent = Math.round((state.score / totalQuestions) * 100);
+                const judgment = getScoreJudgment(state.score);
+                const timeReportText = state.timerEnabled
+                    ? `${formatTime(elapsed)} / ${formatTime(state.totalTimeSeconds)} (Timer: ON)`
+                    : "Illimitato (Timer: OFF)";
+
+                state.hasSavedReport = true;
+                state.gameActive = false;
+
+                const rowsHtml = state.history.map((item) => `
+                    <tr>
+                        <td style="padding:10px;border-bottom:1px solid #e2e8f0;font-weight:bold;">${item.step}</td>
+                        <td style="padding:10px;border-bottom:1px solid #e2e8f0;">${escapeHtml(item.correctName)}</td>
+                        <td style="padding:10px;border-bottom:1px solid #e2e8f0;">${escapeHtml(item.givenName)}</td>
+                        <td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:center;font-weight:bold;color:${item.isCorrect ? "#059669" : "#e11d48"};">${item.isCorrect ? "Corretta" : "Errata"}</td>
+                    </tr>
+                `).join("");
+
+                const reportHtml = `<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>Report - ${escapeHtml(state.nome)} ${escapeHtml(state.cognome)}</title>
+<style>
+body { font-family: system-ui, -apple-system, sans-serif; background:#f8fafc; color:#0f172a; padding:24px; }
+.card { max-width:820px; margin:0 auto; background:#fff; border-radius:16px; padding:28px; box-shadow:0 10px 25px rgba(0,0,0,0.08); }
+.stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:20px 0; }
+.stat { background:#f1f5f9; border-radius:12px; padding:12px; }
+.stat small { display:block; font-size:11px; text-transform:uppercase; color:#64748b; font-weight:700; }
+.stat strong { font-size:16px; }
+table { width:100%; border-collapse:collapse; margin-top:16px; font-size:14px; }
+th { text-align:left; background:#f1f5f9; padding:10px; font-size:12px; text-transform:uppercase; color:#475569; }
+</style>
+</head>
+<body>
+<div class="card">
+    <h1 style="margin:0 0 6px;">Report Sfida Monumenti di Roma e Vaticano</h1>
+    <p style="margin:0;color:#64748b;font-size:13px;">Salvato il: ${escapeHtml(now)}</p>
+    <div style="margin:16px 0;padding:14px 18px;border-radius:12px;font-size:18px;font-weight:800;text-align:center;${judgment.style}">
+        ${escapeHtml(judgment.text)}
+    </div>
+    <div class="stats">
+        <div class="stat"><small>Studente</small><strong>${escapeHtml(state.nome)} ${escapeHtml(state.cognome)}</strong></div>
+        <div class="stat"><small>Classe</small><strong>${escapeHtml(state.classe)}</strong></div>
+        <div class="stat"><small>Giorno</small><strong>${todayFormatted}</strong></div>
+        <div class="stat"><small>Punteggio finale</small><strong style="color:#059669;">${state.score} / ${totalQuestions}</strong></div>
+        <div class="stat"><small>% Risposte corrette</small><strong style="color:#4338ca;">${percent}%</strong></div>
+        <div class="stat"><small>Tempo impiegato</small><strong style="color:#b45309;">${timeReportText}</strong></div>
+    </div>
+    <table>
+        <thead><tr><th>#</th><th>Monumento</th><th>Risposta data</th><th style="text-align:center;">Esito</th></tr></thead>
+        <tbody>${rowsHtml}</tbody>
+    </table>
+</div>
+</body>
+</html>`;
+
+                const blob = new Blob([reportHtml], { type: "text/html;charset=utf-8" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                const safeName = `${state.cognome}_${state.nome}`.replace(/[^a-zA-Z0-9_-]/g, "_");
+                a.href = url;
+                a.download = `Report_Monumenti_${safeName}.html`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            });
+        })();
+    </script>
+</body>
+</html>
