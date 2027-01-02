@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Righe e colonne</title>
+<style>
+body{margin:0;background:#f2f6fa;color:#14293d;font:20px/1.4 Verdana,sans-serif;text-align:center}
+main{max-width:640px;margin:auto;padding:16px}
+table{border-collapse:collapse;margin:18px auto}
+td,th{width:64px;height:56px;border:3px solid #14293d;font-size:26px;font-weight:bold;background:#fff}
+th{border:0;background:none}
+.r{background:#bcd9ff}.c{background:#ffd29b}th.r,th.c{border:3px solid #fff}
+button,input{font:inherit;color:inherit;border:3px solid #14293d;border-radius:12px;background:#fff;padding:10px 18px;margin:5px;cursor:pointer}
+button[aria-pressed=true],.ok{background:#ffe066}#msg{min-height:30px;font-weight:bold}
+.compito{padding:22px 16px;border-radius:6px;background-color:#fff6b8;background-image:repeating-linear-gradient(90deg,#d6006c 0 16px,transparent 16px 28px),repeating-linear-gradient(90deg,#d6006c 0 16px,transparent 16px 28px),repeating-linear-gradient(0deg,#d6006c 0 16px,transparent 16px 28px),repeating-linear-gradient(0deg,#d6006c 0 16px,transparent 16px 28px);background-repeat:repeat-x,repeat-x,repeat-y,repeat-y;background-size:28px 6px,28px 6px,6px 28px,6px 28px;background-position:0 0,0 100%,0 0,100% 0;animation:gira .8s linear infinite}
+@keyframes gira{to{background-position:28px 0,-28px 100%,0 -28px,100% 28px}}
+@media print{button{display:none}}
+</style></head><body><main id="app"></main>
+<script>
+const A=[];
+['r','c','rc'].forEach(t=>['vedo','creo'].forEach(m=>A.push({t,m})));
+const NOMI={r:'Righe →',c:'Colonne ↓',rc:'Righe e colonne'},app=document.getElementById('app'),$=id=>document.getElementById(id);
+let nome='',cognome='',data=new Date().toLocaleDateString('sv'),numeri=true,N=5,storico=[],a,n,es,scelta,errori,esiti;
+const mescola=v=>{for(let i=v.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[v[i],v[j]]=[v[j],v[i]]}return v};
+const pulito=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const giorno=()=>data.split('-').reverse().join('/');
+const q=(x,uno,tanti)=>x+' '+(x==1?uno:tanti);
+const descrivi=(t,R,C)=>t=='r'?q(R,'riga','righe'):t=='c'?q(C,'colonna','colonne'):q(R,'riga','righe')+' e '+q(C,'colonna','colonne');
+function tabella(t,R,C){
+ let h='<table>';
+ if(t=='rc'&&numeri){h+='<tr><th></th>';for(let j=1;j<=C;j++)h+=`<th class="c">${j}</th>`;h+='</tr>'}
+ for(let i=1;i<=R;i++){h+='<tr>'+(t=='rc'&&numeri?`<th class="r">${i}</th>`:'');
+  for(let j=1;j<=C;j++)h+=t=='r'?`<td class="r" style="width:240px">${numeri?i:''}</td>`:t=='c'?`<td class="c" style="height:160px">${numeri?j:''}</td>`:'<td></td>';
+  h+='</tr>'}
+ return h+'</table>';
+}
+function inizio(){
+ const scelte=(k,v,att)=>v.map(([x,l])=>`<button data-${k}="${x}" aria-pressed="${x==att}">${l}</button>`).join('');
+ app.innerHTML=`<h1>Righe e colonne</h1><p><input id="nome" placeholder="Nome" aria-label="Nome"><br><input id="cognome" placeholder="Cognome" aria-label="Cognome"><br><label>Data <input id="data" type="date"></label></p><h2>Versione</h2><p>${scelte('ver',[[1,'Con i numeri (più facile)'],[0,'Senza numeri (più difficile)']],+numeri)}</p><h2>Quanti esercizi?</h2><p>${scelte('n',[[5,'5'],[10,'10'],[15,'15']],N)}</p><p id="msg"></p><button class="ok" id="via">Avanti</button>`;
+ $('nome').value=nome;$('cognome').value=cognome;$('data').value=data;
+ if(storico.length)$('nome').disabled=$('cognome').disabled=true;
+ const leggi=()=>{nome=$('nome').value.trim();cognome=$('cognome').value.trim();data=$('data').value};
+ app.querySelectorAll('[data-ver],[data-n]').forEach(x=>x.onclick=()=>{leggi();if(x.dataset.ver)numeri=x.dataset.ver=='1';else N=+x.dataset.n;inizio()});
+ $('via').onclick=()=>{leggi();if(!nome||!cognome||!data){$('msg').textContent='Scrivi nome, cognome e data.';return}menu()};
+}
+const versione=()=>(numeri?'con i numeri':'senza numeri')+', '+N+' esercizi';
+function menu(){
+ app.innerHTML=`<h1>Scegli l’attività</h1><p>${pulito(nome+' '+cognome)}<br>${versione()}</p>`+A.map((x,k)=>`<button data-a="${k}">${NOMI[x.t]}: ${x.m=='vedo'?'riconosco':'creo'}</button>${k%2?'<br>':''}`).join('')+`<p><button id="ini">Cambia versione</button></p>`+(storico.length?`<p>Attività finite: ${storico.length}</p><button class="ok" id="rep">Ho finito: report complessivo</button>`:'');
+ app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>avvia(+b.dataset.a));
+ $('ini').onclick=inizio;
+ if(storico.length)$('rep').onclick=report;
+}
+function avvia(k){
+ a=k;n=0;esiti=[];const t=A[k].t,tutti=[];es=[];
+ for(let R=1;R<=(t=='c'?1:5);R++)for(let C=1;C<=(t=='r'?1:5);C++)tutti.push([R,C]);
+ while(es.length<N){const giro=mescola([...tutti]);if(es.length&&giro[0].join()==es[es.length-1].join())giro.push(giro.shift());es.push(...giro)}
+ es.length=N;mostra();
+}
+function mostra(){
+ const {t,m}=A[a],[R,C]=es[n],assi=t=='rc'?['R','C']:[t.toUpperCase()];
+ scelta={R:t=='c'?1:0,C:t=='r'?1:0};errori=0;
+ if(m=='creo'){assi.forEach(x=>scelta[x]=1)}
+ const dom=m=='creo'?'Crea una tabella con '+descrivi(t,R,C):t=='r'?'Quante righe vedi?':t=='c'?'Quante colonne vedi?':'Quante righe e quante colonne vedi?';
+ const comandi=assi.map(x=>{const nm=x=='R'?'riga':'colonna',cl=x=='R'?'r':'c';
+  return m=='creo'?`<p><button class="${cl}" data-x="${x}" data-d="-1">− ${nm}</button><button class="${cl}" data-x="${x}" data-d="1">+ ${nm}</button></p>`
+  :`<p>${x=='R'?'Righe →':'Colonne ↓'}<br>`+[1,2,3,4,5].map(v=>`<button data-x="${x}" data-v="${v}" aria-pressed="false">${v}</button>`).join('')+'</p>'}).join('');
+ app.innerHTML=`<p>${NOMI[t]} · esercizio ${n+1} di ${N}</p><h2 class="${m=='creo'?'compito':''}">${dom} <button id="audio" aria-label="Ascolta">🔊</button></h2><div id="tab">${tabella(t,m=='creo'?scelta.R:R,m=='creo'?scelta.C:C)}</div>${comandi}<p id="msg" aria-live="polite"></p><button class="ok" id="ctrl">Controlla</button><button id="esci">Menù</button>`;
+ $('audio').onclick=()=>{if(window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(dom);u.lang='it-IT';speechSynthesis.speak(u)}};
+ app.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const x=b.dataset.x;
+  if(b.dataset.v){scelta[x]=+b.dataset.v;app.querySelectorAll(`[data-x="${x}"]`).forEach(y=>y.setAttribute('aria-pressed',y==b))}
+  else{scelta[x]=Math.min(5,Math.max(1,scelta[x]+ +b.dataset.d));$('tab').innerHTML=tabella(t,scelta.R,scelta.C)}
+  $('msg').textContent=''});
+ $('ctrl').onclick=()=>{
+  if(!scelta.R||!scelta.C){$('msg').textContent='Scegli un numero.';return}
+  if(scelta.R!=R||scelta.C!=C){errori++;$('msg').textContent=numeri?'Riprova: conta di nuovo i numeri.':'Riprova: conta di nuovo.';return}
+  esiti.push([descrivi(t,R,C),errori]);
+  app.querySelectorAll('button[data-x]').forEach(b=>b.disabled=true);
+  $('msg').textContent='Bravo, è giusto! ✅';
+  $('ctrl').textContent=n<N-1?'Avanti':'Vedi il risultato';
+  $('ctrl').onclick=()=>{n++;n<N?mostra():fine()}};
+ $('esci').onclick=menu;
+}
+function fine(){
+ const t=A[a],primo=esiti.filter(x=>!x[1]).length;
+ storico.push({titolo:NOMI[t.t]+': '+(t.m=='vedo'?'riconosco':'creo'),vers:versione(),primo,tot:N,esiti});
+ app.innerHTML=`<h1>Attività finita! ⭐</h1><p>Giusti al primo colpo: ${primo} su ${N}</p><button class="ok" id="m">Continua</button>`;
+ $('m').onclick=menu;
+}
+function report(){
+ const somma=k=>storico.reduce((s,x)=>s+x[k],0);
+ app.innerHTML=`<h1>Report complessivo</h1><p><b>${pulito(nome+' '+cognome)}</b><br>Data: ${giorno()}<br>Attività svolte: ${storico.length}<br>Giusti al primo colpo: ${somma('primo')} su ${somma('tot')}</p>`+storico.map(s=>`<h3>${s.titolo}</h3><p>Versione ${s.vers}<br>Al primo colpo: ${s.primo} su ${s.tot}</p>`+s.esiti.map(([x,e],k)=>`<div>${k+1}. ${x}: ${e?q(e,'errore','errori'):'giusto ⭐'}</div>`).join('')).join('')+`<p><button class="ok" id="st">Stampa il report</button><button id="torna">Torna alle attività</button><button id="nuovo" disabled style="opacity:.4">Nuovo alunno</button></p><p id="msg">Stampa il report prima di finire.</p>`;
+ $('st').onclick=()=>{print();$('nuovo').disabled=false;$('nuovo').style.opacity=1;$('msg').textContent=''};
+ $('torna').onclick=menu;
+ $('nuovo').onclick=()=>{storico=[];nome=cognome='';inizio()};
+}
+inizio();
+</script>
+<script></script>
+</body></html>
