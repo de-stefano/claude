@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Guarda e racconta</title>
+<style>
+body{margin:0;background:#eaf4fb;color:#17324d;font:20px/1.5 Verdana,sans-serif}
+main{max-width:720px;margin:auto;padding:16px}
+section{background:#fff;border:3px solid #17324d;border-radius:14px;padding:16px;margin-bottom:16px}
+h1,h2{margin:0 0 10px}img{display:block;max-width:100%;max-height:420px;margin:auto;border-radius:10px}textarea:disabled{background:#e4e4e4}
+fieldset{border:0;padding:0;margin:18px 0}legend{font-weight:bold;margin-bottom:6px}
+button,input,textarea{font:inherit;color:inherit;border:2px solid #17324d;border-radius:10px;padding:8px 14px;background:#fff}
+input,textarea{width:100%;box-sizing:border-box}button{cursor:pointer;margin:4px 6px 4px 0}
+button[aria-pressed=true],.vai{background:#ffd447}#msg{color:#b00020}
+
+</style></head><body><main id="app"></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const S=[{t:"Ragazzo cede il posto a un anziano",img:"https://de-stefano.github.io/claude/cede-posto.jpeg",luoghi:["Sull’autobus","A scuola","Al parco"]},
+{t:"Un ragazzo aiuta a raccogliere i libri",img:"https://de-stefano.github.io/claude/libri-caduti.jpeg",luoghi:["A scuola","Al supermercato","In spiaggia"]},
+{t:"Ragazzo getta rifiuti nel cestino",img:"https://de-stefano.github.io/claude/cestino.jpeg",luoghi:["In palestra","Al parco","In cucina"]},
+{t:"Alunno salta la fila",img:"https://de-stefano.github.io/claude/salta-fila.jpeg",luoghi:["In mensa","In biblioteca","Sul treno"]},
+{t:"Alunno ascolta la musica ad alto volume",img:"https://de-stefano.github.io/claude/musica-alto%20volume.jpeg",luoghi:["In discoteca","In biblioteca","Allo stadio"]}];
+
+const app=document.getElementById('app');
+let ordine,i,nome,risp;
+const parla=t=>{if(window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='it-IT';u.rate=.85;speechSynthesis.speak(u)}};
+const esc=t=>t.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const foto=s=>`<img src="${s.img}" alt="${s.t}">`;
+
+function inizio(){
+ app.innerHTML=`<section><h1>Guarda e racconta</h1><p>Osserva le scene e rispondi alle domande.</p><label>Nome e cognome<input id="nome"></label><p><button class="vai" id="via">Inizia</button></p><p id="msg"></p></section>`;
+ document.getElementById('via').onclick=()=>{nome=document.getElementById('nome').value.trim();
+  if(!nome){document.getElementById('msg').textContent='Scrivi il tuo nome.';return}
+  ordine=[...S].sort(()=>Math.random()-.5);i=0;risp=[];scena()};
+}
+const B=[["È corretto perché...","si"],["È sbagliato perché...","no"]];
+const D=[["Dove si trovano?","luogo"],["Cosa fanno le persone che vedi nella scena?","chi","Vedo..."],["Come si sentono le persone?","emo",["😊 Felici","😢 Tristi","😠 Arrabbiate"]],["Il comportamento è:","giud",["👍 Corretto","👎 Sbagliato"]]];
+
+function scena(){
+ const s=ordine[i],r=risp[i]||(risp[i]={});
+ app.innerHTML=`<section><p>Scena ${i+1} di ${S.length}</p><h2>${s.t}</h2>${foto(s)}`+D.map(([q,k,x])=>{
+  const scelte=k=='luogo'?s.luoghi:Array.isArray(x)?x:null;
+  return `<fieldset><legend>${q} <button data-leggi="${q}" aria-label="Ascolta la domanda">🔊</button></legend>`+(scelte?scelte.map(o=>`<button data-k="${k}" data-v="${o}" aria-pressed="${r[k]==o}">${o}</button>`).join(''):`<textarea rows="2" data-t="${k}" placeholder="${x}" aria-label="${q}">${esc(r[k]||'')}</textarea>`)+`</fieldset>`}).join('')+`<p><b>Spiega perché (scrivi in un solo riquadro):</b></p>`+B.map(([q,k])=>`<fieldset><legend>${q}</legend><textarea rows="2" data-t="${k}" aria-label="${q}">${esc(r[k]||'')}</textarea></fieldset>`).join('')+`<p id="msg"></p>${i?'<button id="ind">Indietro</button>':''}<button class="vai" id="av">${i<S.length-1?'Avanti':'Vedi il report'}</button></section>`;
+ app.querySelectorAll('[data-leggi]').forEach(b=>b.onclick=()=>parla(b.dataset.leggi));
+ app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{r[b.dataset.k]=b.dataset.v;app.querySelectorAll(`[data-k="${b.dataset.k}"]`).forEach(x=>x.setAttribute('aria-pressed',x==b))});
+ const blocca=()=>B.forEach(([,k],n)=>app.querySelector(`[data-t="${k}"]`).disabled=!!(r[B[1-n][1]]||'').trim());
+ app.querySelectorAll('[data-t]').forEach(t=>t.oninput=()=>{r[t.dataset.t]=t.value;blocca()});blocca();
+ const ind=document.getElementById('ind');if(ind)ind.onclick=()=>{i--;scena();scrollTo(0,0)};
+ document.getElementById('av').onclick=()=>{
+  const pieno=d=>(r[d[1]]||'').trim();
+  if(!D.every(pieno)||!B.some(pieno)){document.getElementById('msg').textContent='Rispondi a tutte le domande e scrivi perché in uno dei due riquadri.';return}
+  i++;i<S.length?scena():report();scrollTo(0,0)};
+}
+const risposte=n=>[...D,...B.filter(([,k])=>(risp[n][k]||'').trim())].map(([q,k])=>[q,risp[n][k]]);
+function report(){
+ app.innerHTML=`<section><h1>Il mio lavoro</h1><p>${esc(nome)}, ${new Date().toLocaleDateString('it-IT')}</p><button class="vai" id="giu">Scarica il report</button><button onclick="inizio()">Ricomincia</button><p id="msg"></p></section>`+ordine.map((s,n)=>`<section><h2>${s.t}</h2>${foto(s)}`+risposte(n).map(([q,v])=>`<p><b>${q}</b><br>${esc(v)}</p>`).join('')+`</section>`).join('');
+ document.getElementById('giu').onclick=scarica;
+}
+const carica=src=>new Promise(ok=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,900/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);try{ok({d:c.toDataURL('image/jpeg',.8),r:c.height/c.width})}catch(e){ok(null)}};im.onerror=()=>ok(null);im.src=src});
+async function scarica(){
+ const msg=document.getElementById('msg');
+ if(!window.jspdf){msg.textContent='Serve la connessione a internet per creare il PDF.';return}
+ const doc=new window.jspdf.jsPDF();let y=18;
+ const riga=(t,s=12,g='normal')=>{doc.setFont('helvetica',g);doc.setFontSize(s);doc.splitTextToSize(t.replace(/[^\x20-\xff\n’‘“”…]/g,'').trim(),180).forEach(l=>{if(y>282){doc.addPage();y=18}doc.text(l,15,y);y+=s*.5})};
+ riga('Guarda e racconta',18,'bold');riga(nome+' - '+new Date().toLocaleDateString('it-IT'));
+ for(let n=0;n<ordine.length;n++){
+  if(n){doc.addPage();y=18}else y+=6;
+  riga(ordine[n].t,15,'bold');
+  const im=await carica(ordine[n].img);
+  if(im){const w=Math.min(140,90/im.r);doc.addImage(im.d,'JPEG',15,y,w,w*im.r);y+=w*im.r+10}
+  risposte(n).forEach(([q,v])=>{riga(q,12,'bold');riga(v);y+=3});
+ }
+ doc.save('report-'+nome.replace(/\s+/g,'-')+'.pdf');
+}
+inizio();
+</script>
+<script></script>
+</body></html>
