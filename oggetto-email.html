@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>L’oggetto della e-mail</title>
+<style>
+body{margin:0;background:#eef2fb;color:#1c2541;font:19px/1.5 Verdana,sans-serif}
+main{max-width:700px;margin:auto;padding:16px}
+section{background:#fff;border-radius:12px;border-left:10px solid #3a5bd9;padding:14px 18px;margin-bottom:14px}
+button,input,textarea{font:inherit;color:inherit;border:2px solid #1c2541;border-radius:10px;background:#fff;padding:8px 14px;margin:4px 0}
+button{cursor:pointer;margin-right:6px}.o{display:block;width:100%;text-align:left}
+[aria-pressed=true],.v{background:#ffe27a}input,textarea{width:100%;box-sizing:border-box}
+.mail{white-space:pre-line;background:#eef2fb;padding:10px;border-radius:8px}
+@media print{button{display:none}body{background:#fff}section{break-inside:avoid}}
+</style></head><body><main id="app"></main>
+<script>
+const SN=['GIUSTO','SBAGLIATO'];
+const q=(d,o,a,m)=>({d,o,a,m});
+const abb=['A. Invio modulo richiesto','B. Orario del corso','C. Assenza attività di martedì','D. Richiesta informazioni sull’appuntamento'];
+const E=[
+['Scegli l’oggetto giusto',[
+q('Devi chiedere a che ora inizia il corso.',['Ciao!','Orario del corso','Domani','Come stai?'],1),
+q('Devi comunicare che venerdì non puoi andare al lavoro.',['Venerdì','Buongiorno','Assenza dal lavoro venerdì','Lavoro'],2),
+q('Devi chiedere un appuntamento.',['Appuntamento','Richiesta appuntamento','Ciao','Una cosa importante'],1),
+q('Devi inviare un documento richiesto.',['Documento','Invio documento richiesto','Ecco','Buongiorno'],1),
+q('Vuoi avere informazioni sull’orario della riunione.',['Riunione','Ciao','Informazioni sull’orario della riunione','Domani'],2)]],
+['Abbina',[
+q('Non posso partecipare all’attività di martedì.',abb,2),
+q('Voglio sapere quando è il prossimo appuntamento.',abb,3),
+q('Invio il modulo che mi è stato richiesto.',abb,0),
+q('Voglio sapere a che ora inizia il corso.',abb,1)]],
+['Trova l’intruso',[
+q('Devo chiedere l’orario dell’attività. Quale oggetto non c’entra?',['Orario attività','Informazioni sull’orario','Ciao a tutti','Orario di domani'],2),
+q('Non posso venire al lavoro venerdì. Quale oggetto non c’entra?',['Assenza dal lavoro','Assenza venerdì','Orario del corso','Assenza dal lavoro venerdì'],2),
+q('Devo inviare un documento. Quale oggetto non c’entra?',['Invio documento','Documento richiesto','Invio certificato','Orario dell’appuntamento'],3)]],
+['Qual è il migliore?',[
+q('Devo chiedere all’educatore a che ora devo arrivare domani.',['Domani','Ciao','Orario di arrivo di domani','Una domanda'],2),
+q('Devo comunicare che non posso partecipare alla riunione.',['Riunione','Assenza alla riunione','Ciao','Non posso'],1),
+q('Devo chiedere informazioni sul corso.',['Corso','Richiesta informazioni sul corso','Informazioni','Buongiorno'],1)]],
+['Completa l’oggetto',[
+q('Devo chiedere a che ora inizia l’attività. OGGETTO: Orario dell’___',null,'attività'),
+q('Non posso partecipare all’attività di venerdì. OGGETTO: ___ all’attività di venerdì',null,'assenza'),
+q('Devo chiedere un appuntamento. OGGETTO: Richiesta ___',null,'appuntamento'),
+q('Devo mandare il documento richiesto. OGGETTO: Invio ___ richiesto',null,'documento'),
+q('Voglio avere informazioni sul corso. OGGETTO: Informazioni sul ___',null,'corso')]],
+['Leggi la mail e trova l’oggetto',[
+q('Quale oggetto posso scrivere?',['Ciao Marco','Domani','Orario attività di domani','Grazie'],2,'Ciao Marco,\nti scrivo per chiederti a che ora inizia l’attività di domani.\nGrazie!'),
+q('Quale oggetto posso scrivere?',['Buongiorno','Venerdì','Assenza alla riunione di venerdì','Appuntamento'],2,'Buongiorno,\nvenerdì non posso partecipare alla riunione perché ho un appuntamento.\nGrazie.'),
+q('Quale oggetto posso scrivere?',['Buongiorno','Modulo','Invio modulo compilato','Cordiali saluti'],2,'Buongiorno,\ncome richiesto, invio in allegato il modulo compilato.\nCordiali saluti.')]],
+['Scegli le parole importanti',[
+q('Devi scrivere alla segreteria perché vuoi sapere a che ora è il tuo appuntamento di lunedì. Tocca le parole più importanti.',['segreteria','sapere','ora','appuntamento','lunedì','ciao','grazie'],[2,3,4]),
+q('Ora scrivi l’oggetto.')]],
+['Scrivi tu l’oggetto',['Non puoi andare all’attività di mercoledì.','Vuoi sapere quando inizia il corso.','Devi chiedere un appuntamento.','Devi inviare un documento.','Vuoi chiedere informazioni sull’orario del lavoro.'].map(d=>q(d))],
+['Giusto o sbagliato?',[
+q('Voglio sapere a che ora inizia il corso. Oggetto: “Orario del corso”',SN,0),
+q('Non posso venire al lavoro venerdì. Oggetto: “Ciao a tutti”',SN,1),
+q('Devo inviare un documento. Oggetto: “Invio documento”',SN,0),
+q('Voglio chiedere un appuntamento. Oggetto: “Richiesta appuntamento”',SN,0)]],
+['La mia e-mail',[
+q('Scrivi alla segreteria: vuoi sapere a che ora hai l’appuntamento di martedì. A chi scrivi?'),q('Oggetto'),q('Testo della e-mail'),q('Firma')]]];
+
+const app=document.getElementById('app'),$=i=>document.getElementById(i);
+const R=E.map(e=>[]);let nome='',cognome='',data=new Date().toLocaleDateString('sv');
+const pulito=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[^a-z]/g,'');
+const dato=v=>v!==undefined&&String(v).trim()!=='';
+// true, false, oppure null se è una risposta libera
+const esito=(x,v)=>x.a===undefined?null:!dato(v)?false:Array.isArray(x.a)?[...v].sort().join()==x.a.join():typeof x.a=='string'?norm(v)==norm(x.a):v===x.a;
+const testo=(x,v)=>!dato(v)?'(senza risposta)':!x.o?v:Array.isArray(v)?v.map(i=>x.o[i]).join(', '):x.o[v];
+const fatti=()=>E.map((e,k)=>k).filter(k=>R[k].some(dato));
+
+function inizio(){
+ app.innerHTML=`<section><h1>L’oggetto della e-mail</h1><p>L’oggetto fa capire subito di cosa parla la mail. Un buon oggetto è <b>breve</b>, <b>chiaro</b> e <b>collegato al contenuto</b>.</p><p class="mail">Devo scrivere perché non posso partecipare all’attività di venerdì.\nOGGETTO: Assenza attività di venerdì</p><input id="nome" placeholder="Nome" aria-label="Nome"><input id="cognome" placeholder="Cognome" aria-label="Cognome"><label>Data <input id="data" type="date"></label><button class="v" id="via">Inizia</button><p id="msg"></p></section>`;
+ $('data').value=data;
+ $('via').onclick=()=>{nome=$('nome').value.trim();cognome=$('cognome').value.trim();data=$('data').value;
+  if(!nome||!cognome||!data){$('msg').textContent='Scrivi nome, cognome e data.';return}menu()};
+}
+function menu(){
+ scrollTo(0,0);
+ app.innerHTML=`<section><h1>Scegli un esercizio</h1><p>Puoi fare gli esercizi che vuoi.</p>`+E.map((e,k)=>`<button class="o" data-e="${k}">${R[k].some(dato)?'✔️ ':''}${k+1}. ${e[0]}</button>`).join('')+`<button class="v" id="rep">Vedi il report (${fatti().length} esercizi svolti)</button></section>`;
+ app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>esercizio(+b.dataset.e));
+ $('rep').onclick=report;
+}
+function esercizio(k){
+ scrollTo(0,0);
+ const [tit,Q]=E[k],r=R[k];
+ app.innerHTML=`<h1>${k+1}. ${tit}</h1>`+Q.map((x,i)=>`<section>${x.m?`<p class="mail">${x.m}</p>`:''}<p><b>${x.d}</b></p>`+(x.o?x.o.map((o,j)=>`<button class="o" data-i="${i}" data-j="${j}" aria-pressed="${Array.isArray(x.a)?(r[i]||[]).includes(j):r[i]===j}">${o}</button>`).join(''):`<textarea rows="${x.d=='Testo della e-mail'?5:1}" data-t="${i}" aria-label="${x.d}">${pulito(r[i]||'')}</textarea>`)+`<div id="f${i}"></div></section>`).join('')+(k==9?'<section><b>Prima di inviare controlla:</b> hai scritto l’oggetto? È breve? Fa capire di cosa parla la mail?</section>':'')+(Q.some(x=>x.a!==undefined)?'<button class="v" id="ctrl">Controlla</button>':'')+'<button id="m">Torna agli esercizi</button>';
+ const pulisci=()=>Q.forEach((x,i)=>$('f'+i).textContent='');
+ app.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,j=+b.dataset.j;
+  if(Array.isArray(Q[i].a)){const s=new Set(r[i]||[]);s.has(j)?s.delete(j):s.add(j);r[i]=s.size?[...s]:undefined;b.setAttribute('aria-pressed',s.has(j))}
+  else{r[i]=j;app.querySelectorAll(`[data-i="${i}"]`).forEach(y=>y.setAttribute('aria-pressed',y==b))}pulisci()});
+ app.querySelectorAll('[data-t]').forEach(t=>t.oninput=()=>{r[+t.dataset.t]=t.value;pulisci()});
+ if($('ctrl'))$('ctrl').onclick=()=>Q.forEach((x,i)=>{const e=esito(x,r[i]);if(e!==null)$('f'+i).textContent=!dato(r[i])?'Manca la risposta.':e?'✅ Giusto!':'❌ Riprova.'});
+ $('m').onclick=menu;
+}
+function report(){
+ scrollTo(0,0);let ok=0,tot=0;
+ const corpo=fatti().map(k=>`<section><h2>${k+1}. ${E[k][0]}</h2>`+E[k][1].map((x,i)=>{const e=esito(x,R[k][i]);if(e!==null){tot++;if(e)ok++}return `<p>${x.d}<br><b>${pulito(testo(x,R[k][i]))}</b> ${e===null?'':e?'✅':'❌'}</p>`}).join('')+'</section>').join('');
+ app.innerHTML=`<section><h1>Report: l’oggetto della e-mail</h1><p><b>${pulito(nome+' '+cognome)}</b><br>Data: ${data.split('-').reverse().join('/')}<br>Esercizi svolti: ${fatti().length} su ${E.length}<br>Risposte corrette: ${ok} su ${tot}</p><p>Le risposte libere senza ✅ o ❌ sono da controllare con l’insegnante.</p><button class="v" onclick="print()">Stampa o salva in PDF</button><button id="m">Torna agli esercizi</button></section>`+corpo;
+ $('m').onclick=menu;
+}
+inizio();
+</script>
+<script></script>
+</body></html>
