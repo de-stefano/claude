@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chi tocca?</title>
+<style>
+body{margin:0;background:#17264a;color:#fff;font:20px Verdana,sans-serif;text-align:center}
+main{max-width:520px;margin:auto;padding:12px}h1{margin:6px 0}
+#box{position:relative}canvas{width:100%;height:auto}
+#box::before{content:"▼";position:absolute;top:-14px;left:0;right:0;font-size:38px;color:#ffd447;z-index:1}
+button{font:inherit;border:0;border-radius:12px;padding:12px 18px;margin:5px;cursor:pointer;background:#fff;color:#17264a}
+#gira{background:#ffd447;font-weight:bold;font-size:28px}button:disabled{opacity:.4}
+ul{list-style:none;padding:0}li{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #fff4}input{font:inherit;padding:10px;border:0;border-radius:10px}li button{padding:6px 12px}
+#nome{font-size:40px;font-weight:bold;min-height:52px;color:#ffd447}
+</style></head><body><main>
+<h1>Chi tocca?</h1>
+<div id="box"><canvas id="c" width="600" height="600" aria-label="Ruota con i nomi"></canvas></div>
+<div id="nome" aria-live="polite"></div>
+<button id="gira">GIRA!</button><br>
+<button id="togli" hidden>Togli dalla ruota</button>
+<button id="tutti">Rimetti tutti</button>
+<button id="audio">🔊 Suono acceso</button>
+<p id="info"></p>
+<button id="apri">⚙️ Amministratore</button>
+<section id="admin" hidden>
+<h2>Elenco alunni</h2>
+<ul id="elenco"></ul>
+<input id="nuovo" placeholder="Nome da aggiungere" aria-label="Nome da aggiungere" maxlength="30"><button id="aggiungi">Aggiungi</button><br>
+<button id="salva">💾 Salva file JSON</button>
+<button id="carica">📂 Carica file JSON</button>
+<input id="file" type="file" accept=".json,application/json" hidden>
+<p id="msg" aria-live="polite"></p>
+</section>
+</main>
+<script>
+let TUTTI=['Gaya','Francesca','Enrico','Giovanni','Anna','Angela','Rosita','Chiara','Davide','Marianna'];
+const COL=['#e63946','#f4a261','#2a9d8f','#457b9d','#8e44ad','#d6006c','#588157','#bc6c25','#3a5bd9','#6d6875'];
+const $=i=>document.getElementById(i),g=$('c').getContext('2d');
+let lista=[...TUTTI],ang=0,gira=false,scelto=null,suono=true,ac;
+function disegna(){
+ const n=lista.length,s=2*Math.PI/n;g.clearRect(0,0,600,600);
+ lista.forEach((nm,i)=>{const a=ang+i*s;
+  g.beginPath();g.moveTo(300,300);g.arc(300,300,290,a,a+s);g.closePath();g.fillStyle=COL[TUTTI.indexOf(nm)%COL.length];g.fill();g.strokeStyle='#fff';g.lineWidth=4;g.stroke();
+  g.save();g.translate(300,300);g.rotate(a+s/2);g.fillStyle='#fff';g.font=`bold ${Math.min(30,500/n)}px Verdana`;g.textAlign='right';g.textBaseline='middle';g.fillText(nm,270,0,215);g.restore()});
+ g.beginPath();g.arc(300,300,40,0,7);g.fillStyle='#ffd447';g.fill();
+ $('info').textContent='Nella ruota: '+n+' su '+TUTTI.length;
+}
+function nota(f,d,ritardo=0){
+ if(!suono||!ac)return;
+ const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+ritardo;
+ o.type='triangle';o.frequency.value=f;v.gain.setValueAtTime(.25,t);v.gain.exponentialRampToValueAtTime(.001,t+d);
+ o.connect(v).connect(ac.destination);o.start(t);o.stop(t+d);
+}
+function occupato(x){gira=x;['gira','togli','tutti','apri'].forEach(i=>$(i).disabled=x);if(x)$('admin').hidden=true;$('gira').disabled=x||!lista.length}
+$('gira').onclick=()=>{
+ if(gira||!lista.length)return;
+ const AC=window.AudioContext||window.webkitAudioContext;if(AC){ac=ac||new AC();ac.resume()}
+ occupato(true);scelto=null;$('togli').hidden=true;$('nome').textContent='';
+ const n=lista.length,s=2*Math.PI/n,vinc=Math.floor(Math.random()*n);
+ const fine=1.5*Math.PI-(vinc+.15+Math.random()*.7)*s, inizio=ang%(2*Math.PI);
+ const giro=((fine-inizio)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)+12*Math.PI;
+ let t0,ultimo=-1;
+ const passo=t=>{t0=t0||t;const p=Math.min(1,(t-t0)/5000);
+  ang=inizio+giro*(1-Math.pow(1-p,3));disegna();
+  const k=Math.floor((ang-1.5*Math.PI)/s);if(k!=ultimo){nota(700,.05);ultimo=k}
+  if(p<1)return requestAnimationFrame(passo);
+  scelto=lista[vinc];$('nome').textContent='🎉 '+scelto+'!';[523,659,784,1047].forEach((f,i)=>nota(f,.35,i*.14));
+  occupato(false);$('togli').hidden=n<2};
+ requestAnimationFrame(passo);
+};
+$('togli').onclick=()=>{lista=lista.filter(x=>x!=scelto);$('togli').hidden=true;$('nome').textContent='';disegna()};
+$('tutti').onclick=()=>{lista=[...TUTTI];$('togli').hidden=true;$('nome').textContent='';disegna()};
+$('audio').onclick=()=>{suono=!suono;$('audio').textContent=suono?'🔊 Suono acceso':'🔇 Suono spento'};
+// area amministratore
+function aggiorna(messaggio=''){
+ lista=[...TUTTI];scelto=null;$('togli').hidden=true;$('nome').textContent='';$('gira').disabled=!lista.length;$('msg').textContent=messaggio;
+ $('elenco').replaceChildren(...TUTTI.map((nm,i)=>{const li=document.createElement('li'),b=document.createElement('button');
+  li.textContent=nm;b.textContent='Togli';b.setAttribute('aria-label','Togli '+nm);b.onclick=()=>{TUTTI.splice(i,1);aggiorna(nm+' tolto dall’elenco.')};li.append(b);return li}));
+ disegna();
+}
+const unici=v=>[...new Set(v.filter(x=>typeof x=='string').map(x=>x.trim()).filter(Boolean))];
+$('apri').onclick=()=>$('admin').hidden=!$('admin').hidden;
+$('aggiungi').onclick=()=>{const nm=$('nuovo').value.trim();if(!nm)return;
+ if(TUTTI.some(x=>x.toLowerCase()==nm.toLowerCase())){$('msg').textContent='Questo nome c’è già.';return}
+ TUTTI.push(nm);$('nuovo').value='';aggiorna(nm+' aggiunto.')};
+$('nuovo').onkeydown=e=>{if(e.key=='Enter')$('aggiungi').onclick()};
+$('salva').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({alunni:TUTTI},null,2)],{type:'application/json'}));a.download='elenco-alunni.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('carica').onclick=()=>$('file').click();
+$('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;
+ try{const d=JSON.parse(await f.text()),v=unici(Array.isArray(d)?d:d.alunni);if(!v.length)throw 0;TUTTI=v;aggiorna('Elenco caricato: '+v.length+' alunni.')}
+ catch(e){$('msg').textContent='File non valido.'}
+ $('file').value=''};
+aggiorna();
+</script>
+<script></script>
+</body></html>
